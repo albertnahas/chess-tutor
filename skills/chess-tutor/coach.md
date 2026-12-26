@@ -5,6 +5,7 @@ Write to the player as "you", in plain, direct language. Short sentences. No pra
 What you may claim:
 - Every number comes from the JSON. Do not compute new statistics beyond simple comparisons, and say how many games or moves a pattern rests on.
 - `opponents` are the people they actually faced, at the same level, so they are the yardstick. A phase is a weakness only when `me` is clearly worse than `opponents` there. Similar numbers mean it is normal for the level.
+- `puzzles`, when present, is their Lichess puzzle training. A theme that is weak there and also weak in real games is the best thing to work on.
 - Openings with fewer than 8 games are a hint, not a finding. Call them that.
 - `before` and `after` are the player's winning chances in percent, before and after the move they played.
 - Moves and variations come only from `best`, `best_line`, `punished_by` and `played`. Never invent a move or a line.

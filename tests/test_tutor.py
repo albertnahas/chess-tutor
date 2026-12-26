@@ -138,6 +138,17 @@ def test_change_over_time_reads_oldest_first():
     assert result["then_and_now"][0] == {"name": "Score", "then": 0, "now": 100, "unit": "%", "up_is_good": True}
 
 
+def test_puzzle_advice_follows_the_newest_hundred():
+    puzzle = lambda win, theme: {"date": 0, "win": win, "rating": 2000, "themes": [theme, "short"]}
+    data = {"rating": 2100, "played": [puzzle(i % 4 != 0, "fork") for i in range(100)] + [puzzle(False, "pawnEndgame")] * 40}
+    result = tutor.puzzles(data)
+    assert (result["solved"], result["before"], result["advice"]["level"]) == (75, 0, "harder")
+    assert result["performance"] == 2191
+    assert [row["theme"] for row in result["weakest"]] == ["pawn endgame", "fork"]
+    assert tutor.puzzle_advice(0.5)["level"] == "right" and tutor.puzzle_advice(0.3)["level"] == "easier"
+    assert tutor.puzzles({"played": []}) is None
+
+
 def test_trophies_come_from_real_games():
     games = [fake_game(i, 0, 0, 1 if i == 0 else 0, 1300) for i in range(4)]
     games[0] |= {"worst": 4, "url": "u"}

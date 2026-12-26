@@ -10,6 +10,7 @@
     tutor.py findings             print the measured patterns as JSON
     tutor.py bite [--force] [--no-open]   write today's page and open it
     tutor.py daily                sync + bite (what the scheduler runs)
+    tutor.py key                  save a Lichess key from standard input, for puzzle advice
 """
 import argparse
 import datetime as dt
@@ -36,10 +37,13 @@ HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("CHESS_TUTOR_HOME", Path.home() / ".local/share/chess-tutor"))
 PGNS, GAMES, BITES = DATA / "pgn", DATA / "games", DATA / "bites"
 CONFIG, STATE = DATA / "config.json", DATA / "state.json"
+KEY, PUZZLES = DATA / "lichess.key", DATA / "puzzles.json"
 
 # Lichess rejects requests that do not name the application.
 USER_AGENT = "chess-tutor/0.1"
 BACKFILL = 150
+PUZZLE_HISTORY = 300
+PUZZLE_WINDOW = 100  # newest puzzles the level advice rests on
 WINDOW = 100  # games the patterns are measured on
 HALF = 50  # "now" against the 50 games before
 BLOCK = 25  # games per point on the charts over time
@@ -68,8 +72,9 @@ def save(path, value):
 # ---------------------------------------------------------------- fetching
 
 
-def get(url, accept):
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+def get(url, accept, key=None):
+    headers = {"User-Agent": USER_AGENT, "Accept": accept} | ({"Authorization": f"Bearer {key}"} if key else {})
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=300) as response:
         return response.read().decode()
 
@@ -114,6 +119,36 @@ def chesscom_games(user, last):
                 found += 1
                 if not last and found == BACKFILL:
                     return
+
+
+def save_key(key):
+    """Keep a Lichess key that works. It is never printed."""
+    try:
+        get("https://lichess.org/api/puzzle/activity?max=1", "application/x-ndjson", key)
+    except urllib.error.HTTPError as error:
+        sys.exit(f"Lichess did not accept that key ({error.code}). It needs the permission to read puzzle activity.")
+    DATA.mkdir(parents=True, exist_ok=True)
+    KEY.touch(mode=0o600)
+    KEY.write_text(key)
+    print("Key works and is saved.")
+
+
+def fetch_puzzles():
+    if not KEY.exists():
+        return []
+    key = KEY.read_text()
+    try:
+        lines = get(f"https://lichess.org/api/puzzle/activity?max={PUZZLE_HISTORY}", "application/x-ndjson", key)
+        account = json.loads(get("https://lichess.org/api/account", "application/json", key))
+    except (urllib.error.URLError, TimeoutError) as error:
+        return [f"puzzles: {error}"]
+    played = [json.loads(line) for line in lines.splitlines() if line]
+    save(PUZZLES, {
+        "rating": account["perfs"].get("puzzle", {}).get("rating"),
+        "played": [{"date": p["date"], "win": p["win"], "rating": p["puzzle"]["rating"], "themes": p["puzzle"]["themes"]}
+                   for p in played],
+    })
+    return []
 
 
 SOURCES = {"lichess": lichess_games, "chesscom": chesscom_games}
@@ -396,7 +431,7 @@ def sync():
     if not config:
         sys.exit("Run setup first: tutor.py setup --lichess NAME")
     state = load(STATE, {"last": {}})
-    errors = fetch(config, state)
+    errors = fetch(config, state) + fetch_puzzles()
     save(STATE, state)
     print(f"{analyse_new(config)} new games analysed", *errors, sep="\n")
     return errors
@@ -592,6 +627,44 @@ def over_time(games):
              "now": round(statistics.mean(g["opponent_rating"] for g in now)), "unit": "", "up_is_good": True},
         ) if None not in (row["then"], row["now"])]
     return {"block": BLOCK, "half": HALF, "lines": lines, "then_and_now": rows}
+
+
+# Tags about length, result or source, which say nothing about a skill.
+NOT_A_SKILL = {"oneMove", "short", "long", "veryLong", "crushing", "advantage", "equality", "mate", "master",
+               "masterVsMaster", "superGM", "middlegame"}
+
+
+def puzzle_advice(share):
+    """At your own level you solve about half, so that is where the difficulty should sit."""
+    if share >= 0.6:
+        return {"level": "harder", "text": "Time to go harder. Turn Rated on."}
+    if share >= 0.4:
+        return {"level": "right", "text": "Good level. At 60%, turn Rated on and go harder."}
+    return {"level": "easier", "text": "Too hard for now. Go easier until you solve 50%."}
+
+
+def puzzles(data):
+    """How the newest puzzles went, whether the level fits, and the themes that stand out."""
+    played = data["played"]  # newest first
+    if len(played) < 30:
+        return None
+    recent, earlier = played[:PUZZLE_WINDOW], played[PUZZLE_WINDOW:]
+    solved = lambda group: sum(p["win"] for p in group) / len(group)
+    share, average_rating = solved(recent), statistics.mean(p["rating"] for p in recent)
+    themes = defaultdict(list)
+    for p in played:
+        for theme in set(p["themes"]) - NOT_A_SKILL:
+            themes[theme].append(p)
+    rows = sorted(({"theme": re.sub(r"([A-Z])", r" \1", name).lower(), "solved": round(100 * solved(group)), "played": len(group)}
+                   for name, group in themes.items() if len(group) >= 12), key=lambda row: row["solved"])
+    bounded = min(0.95, max(0.05, share))
+    return {
+        "played": len(recent), "solved": round(100 * share),
+        "before": round(100 * solved(earlier)) if len(earlier) >= 30 else None,
+        "rating": data["rating"], "puzzle_rating": round(average_rating),
+        "performance": round(average_rating + 400 * math.log10(bounded / (1 - bounded))),
+        "advice": puzzle_advice(share), "weakest": rows[:3], "strongest": rows[:-4:-1] if len(rows) >= 6 else [],
+    }
 
 
 def my_moves(game):
@@ -831,7 +904,13 @@ def bite(force=False, show=True, sync_errors=()):
     measured = findings(games)
     strengths, weaknesses = strengths_and_weaknesses(games[:WINDOW])
     measured |= {"strengths": strengths, "weaknesses": weaknesses, "progress": progress(games)}
-    pictures = {"radar": radar(games), "over_time": over_time(games), "trophies": trophies(games)}
+    pictures = {"radar": radar(games), "over_time": over_time(games), "trophies": trophies(games),
+                "puzzles": puzzles(load(PUZZLES, {"played": []}))}
+    measured["puzzles"] = training = pictures["puzzles"]
+    if training and training["advice"]["level"] == "harder":
+        measured["progress"]["wins"].insert(0, {
+            "icon": "rocket", "title": "Ready for harder puzzles",
+            "detail": f"You solved {training['solved']}% of your last {training['played']}. Turn Rated on and raise the difficulty."})
     yesterday = str(today - dt.timedelta(days=1))
     fresh = [g for g in games if g["played"][:10] >= yesterday]
     # Positions the lesson may show. Exercises are left out: the board would give the answer away.
@@ -1065,6 +1144,7 @@ def main():
         setup.add_argument(f"--{source}")
     commands.add_parser("sync")
     commands.add_parser("findings")
+    commands.add_parser("key", help="save a Lichess key read from standard input")
     commands.add_parser("publish", help="apply a changed page.html to every day")
     for name in ("bite", "daily"):
         command = commands.add_parser(name)
@@ -1080,6 +1160,8 @@ def main():
         sys.exit(1 if sync() else 0)
     elif args.command == "findings":
         print(json.dumps(findings(all_games()), indent=1))
+    elif args.command == "key":
+        save_key(sys.stdin.read().strip())
     elif args.command == "publish":
         publish()
     else:

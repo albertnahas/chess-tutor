@@ -237,6 +237,9 @@ td:last-child { width: 40%; min-width: 150px; }
 .change { display: grid; gap: 4px; align-content: start; }
 .change .between { flex-wrap: nowrap; }
 .change .icon { width: 26px; height: 26px; }
+.puzzles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 32px; margin-top: 14px; }
+.theme { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(50px, 1fr) 42px; gap: 10px; align-items: center; min-height: 32px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.theme .meter::after { display: none; }
 .spark { display: block; width: 100%; height: 58px; overflow: visible; }
 
 /* Guided tour */
@@ -947,11 +950,22 @@ function changes({ then_and_now: rows, half }) {
     }))]
 }
 
-function numbers({ stats, over_time: time }) {
+function puzzleCard({ solved, before, played, rating, puzzle_rating: level, performance, advice, weakest, strongest }) {
+  const [picture, tone] = { harder: ['rocket', 'gold'], right: ['check', 'good'], easier: ['arrow-down-right', 'bad'] }[advice.level]
+  const list = (title, sign, color, rows) => el('div', {}, el('strong', { className: 'title' }, icon(sign, color), title), ...rows.map(row =>
+    explain(el('div', { className: 'theme', tabIndex: 0, role: 'img' }, el('span', { textContent: row.theme }), el('div', { className: 'meter' }, el('div', { className: `fill ${color === 'bad' ? 'worse' : 'me'}`, style: `width:${row.solved}%` })), `${row.solved}%`),
+      `${row.theme}: ${row.solved}% of ${row.played} solved`)))
+  return el('div', { className: 'card' }, el('div', { className: 'between' }, el('h2', { className: 'title' }, icon('zap'), 'Puzzles'), el('span', { className: 'chip' }, icon(picture, tone), advice.text)),
+    el('div', { className: 'puzzles' }, el('div', {}, el('span', { className: 'big', textContent: `${solved}%` }), el('p', { className: 'soft', textContent: `solved, last ${played}${before === null ? '' : `. Before that ${before}%`}` }),
+      el('p', { className: 'soft', textContent: `Puzzles ${level}, you play like ${performance}${rating ? `, your rating ${rating}` : ''}` })),
+      list('Weakest', 'triangle-alert', 'bad', weakest), ...(strongest.length ? [list('Strongest', 'trending-up', 'good', strongest)] : [])))
+}
+
+function numbers({ stats, over_time: time, puzzles }) {
   const rates = phase => [phase.me?.errors_per_100 ?? 0, phase.opponents?.errors_per_100 ?? 0]
   const top = Math.max(1, ...Object.values(stats.phases).flatMap(rates)), { winning } = stats
   const percent = (won, games) => games ? Math.round(won / games * 100) : 0
-  return [el('h1', { className: 'visually-hidden', textContent: 'Your numbers' }), el('div', { className: 'stack' }, ...(time.then_and_now.length ? changes(time) : []),
+  return [el('h1', { className: 'visually-hidden', textContent: 'Your numbers' }), el('div', { className: 'stack' }, ...(time.then_and_now.length ? changes(time) : []), ...(puzzles ? [puzzleCard(puzzles)] : []),
     el('div', { className: 'between' }, el('h2', { textContent: 'Mistakes per 100 moves' }), el('span', { className: 'soft', textContent: `Last ${stats.games} games. Lines: ${time.block} games per step` })),
     el('div', { className: 'trio' }, ...Object.entries(stats.phases).map(([name, phase]) => {
       const [mine, theirs] = rates(phase), worse = mine > theirs * 1.2, better = mine < theirs * .8

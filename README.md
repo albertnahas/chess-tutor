@@ -26,6 +26,7 @@ The guided tour reads the page aloud, walks you through it and waits while you t
 - **Then and now**: your score, your mistakes and how often you finish a won game, with an honest arrow up or down
 - **Charts over time**: mistakes in the opening, middlegame and endgame, you against your opponents
 - **Openings**: which ones leave you worse after 10 moves
+- **Lichess puzzles**: your weakest themes, and a nudge when you are ready for harder ones (optional)
 
 The demos show a made-up player with positions from real games.
 
@@ -73,7 +74,7 @@ claude plugin marketplace add albertnahas/chess-tutor
 claude plugin install chess-tutor@chess-tutor
 ```
 
-Then tell Claude Code: "set up my chess tutor, my Lichess name is ...". There is no login, because finished games are public on both sites. The first run analyses up to 150 games and takes several minutes; after that, only new games.
+Then tell Claude Code: "set up my chess tutor, my Lichess name is ...". Games need no login, because finished games are public on both sites. The first run analyses up to 150 games and takes several minutes; after that, only new games.
 
 Or run it yourself from a clone:
 
@@ -83,6 +84,16 @@ uv run --script skills/chess-tutor/tutor.py daily
 ```
 
 One account is enough, and with two your games are combined: exercises, strengths, openings and trophies draw on both. Your rating, radar and then-and-now charts use the site and speed you play most, because ratings on the two sites do not compare. The page is always at `~/.local/share/chess-tutor/bites/index.html`. To get it every morning, schedule the `daily` command with cron or launchd.
+
+### Puzzles (optional)
+
+The page can also track your Lichess puzzles: how many you solve, your weakest themes, and when it is time to go harder. This needs a Lichess key, because puzzle history is private. [Create one](https://lichess.org/account/oauth/token/create?scopes[]=puzzle:read&description=Chess+Tutor) with only "Read puzzle activity" ticked, copy it, and run:
+
+```bash
+pbpaste | uv run --script skills/chess-tutor/tutor.py key
+```
+
+The key is stored in `~/.local/share/chess-tutor/lichess.key`, readable only by you. On Linux, use `xclip -o` instead of `pbpaste`.
 
 ### Voice (optional)
 

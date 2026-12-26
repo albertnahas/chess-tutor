@@ -6,7 +6,9 @@ Every day it fetches your new Lichess and Chess.com games, checks every move wit
 
 The page has:
 
+- four compact screens: Today, Train, Progress and Numbers
 - a guided tour that reads the page aloud, moves along by itself and waits while you solve
+- the next exercise opening by itself after you solve one (any click or key keeps you there, and a switch turns it off)
 - a board you can click, drag or use from the keyboard
 - your top strengths and weaknesses, and what went well lately
 - points, levels, badges and a count of pages finished in a row
@@ -42,4 +44,4 @@ uv run --script tests/test_tutor.py
 
 ## Credits
 
-Win chance, mistake thresholds and the opening/middlegame/endgame split follow [Lichess](https://github.com/lichess-org/scalachess) (MIT). Rules and board drawing come from [python-chess](https://python-chess.readthedocs.io), analysis from [Stockfish](https://stockfishchess.org).
+Win chance, mistake thresholds and the opening/middlegame/endgame split follow [Lichess](https://github.com/lichess-org/scalachess) (MIT). Icons are from [Lucide](https://lucide.dev) (ISC). Rules and board drawing come from [python-chess](https://python-chess.readthedocs.io), analysis from [Stockfish](https://stockfishchess.org).

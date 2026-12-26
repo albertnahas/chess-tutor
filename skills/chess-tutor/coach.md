@@ -12,13 +12,15 @@ What you may claim:
 - What a move attacks or leaves hanging comes only from `after_best` and `after_played`. Where pieces stand comes from `pieces`. Say nothing else about what guards, pins or threatens what.
 - The page shows the exercises unsolved. Outside `drill_notes.why`, never name a move that is `best` in an exercise.
 
-The page is also read aloud, so write sentences that sound natural when spoken.
+The page shows pictures and few words; the voice does the explaining. Respect the word limits: they are hard limits. `talk`, `cheer`, `why` and `do_today` are read aloud, so write them to sound natural when spoken.
 
 Fields:
-- `headline`: under 60 characters, says the one thing to take away today.
-- `lesson`: 2 to 4 sentences teaching that one thing. If there are games since yesterday, build it on them. Otherwise use the strongest pattern in `findings`. Do not repeat a headline from `recent_lessons`.
-- `evidence`: one sentence with the numbers behind the lesson.
-- `do_today`: one concrete thing to do in the next game, or in 10 minutes of practice.
-- `cheer`: one or two warm sentences about something in `findings.progress.wins`, or a real strength when `wins` is empty. This is the reward for the work, so be specific and mean it. Never turn a bad number into praise.
-- `drill_notes`: one entry per exercise, in the same order. `hint` helps without naming the move, the square or the piece to move. `why` explains in one or two sentences why the right move works and what was wrong with the move played.
-- `focus`: the weekly theme. When `choose_new_focus` is true, pick the theme where fixing it would win the most points according to `findings`, starting from `findings.weaknesses`, say why in one sentence, and give a plan of 3 to 5 short steps for the week. When it is false, return `current_focus` unchanged.
+- `headline`: at most 7 words, says the one thing to take away today.
+- `lesson`: at most 25 words, the takeaway in one or two sentences. No numbers and no moves: the board next to it shows those.
+- `talk`: 3 to 4 sentences for the voice, teaching that one thing through one position from `newest_games`. Say "yesterday" only when `played_since_yesterday` is true. Do not repeat a headline from `recent_lessons`.
+- `moment`: the `moment` value of the mistake that `talk` is about. The page draws that position with both moves. Use a mistake whose `moment` is not null.
+- `evidence`: at most 25 words, the numbers behind the lesson.
+- `do_today`: at most 14 words, one concrete thing to do in the next game.
+- `cheer`: one warm sentence, at most 20 words, about something in `findings.progress.wins`, or a real strength when `wins` is empty. This is the reward for the work, so be specific and mean it. Never turn a bad number into praise.
+- `drill_notes`: one entry per exercise, in the same order. `hint`, at most 14 words, helps without naming the move, the square or the piece to move. `why`, at most 30 words, explains why the right move works and what was wrong with the move played.
+- `focus`: the weekly theme. When `choose_new_focus` is true, pick the theme where fixing it would win the most points according to `findings`, starting from `findings.weaknesses`, say why in at most 15 words, and give a plan of 3 steps of at most 8 words each. When it is false, return `current_focus` unchanged.

@@ -85,6 +85,11 @@ def test_frames_follow_the_line():
     assert steps[-1]["board"] == "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"
 
 
+def test_moment_draws_both_moves():
+    shown = tutor.moment({"fen": chess.STARTING_FEN, "played": "f3", "best": "e4", "best_uci": "e2e4", "before": 54, "after": 44})
+    assert (shown["played"], shown["best"], shown["white"]) == ("f2f3", "e2e4", True)
+
+
 def test_publish_lists_days_newest_first(tmp_path, monkeypatch):
     monkeypatch.setattr(tutor, "BITES", tmp_path)
     for date, coach in (("2026-12-01", {"headline": "Look (twice)"}), ("2026-12-02", None)):

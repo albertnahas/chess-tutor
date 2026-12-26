@@ -519,26 +519,31 @@ def strengths_and_weaknesses(games):
     """Where the player clearly differs from their opponents, or from an equal position."""
     rows = []
 
-    def compare(title, mine, theirs, minimum, detail):
+    def compare(title, icon, mine, theirs, minimum, detail, bars=None):
         if min(mine[1], theirs[1]) >= minimum:
-            rows.append((z_score(*mine, *theirs), title, detail))
+            rows.append((z_score(*mine, *theirs), {
+                "title": title, "icon": icon, "detail": detail,
+                **(bars or {"mine": round(100 * mine[0] / mine[1]), "theirs": round(100 * theirs[0] / theirs[1]), "unit": "%"})}))
+
+    def mistakes(side):
+        return {"mine": side["me"]["errors_per_100"], "theirs": side["opponents"]["errors_per_100"], "unit": "mistakes"}
 
     moves = [m for g in games for m in g["moves"]]
     for phase in PHASES:
         side = versus(moves, lambda m: m[1] == phase)
         if side["me"] and side["opponents"]:
-            compare(phase.capitalize(), clean([m for m in moves if m[0] and m[1] == phase]),
+            compare(phase.capitalize(), phase, clean([m for m in moves if m[0] and m[1] == phase]),
                     clean([m for m in moves if not m[0] and m[1] == phase]), 100,
                     f"{side['me']['errors_per_100']} serious mistakes per 100 moves. "
-                    f"Your opponents make {side['opponents']['errors_per_100']}.")
+                    f"Your opponents make {side['opponents']['errors_per_100']}.", mistakes(side))
 
     hurried = [m for m in moves if m[5] is not None and m[5] < 0.1]
     side = versus(hurried)
     if side["me"] and side["opponents"]:
-        compare("Playing with little time", clean([m for m in hurried if m[0]]),
+        compare("Playing with little time", "clock", clean([m for m in hurried if m[0]]),
                 clean([m for m in hurried if not m[0]]), 50,
                 f"{side['me']['errors_per_100']} serious mistakes per 100 moves when under a tenth of your time is left. "
-                f"Your opponents make {side['opponents']['errors_per_100']}.")
+                f"Your opponents make {side['opponents']['errors_per_100']}.", mistakes(side))
 
     replies = {True: [], False: []}
     for game in games:
@@ -547,7 +552,7 @@ def strengths_and_weaknesses(games):
                 replies[reply[0]].append(reply)
     mine, theirs = clean(replies[True]), clean(replies[False])
     if mine[1] and theirs[1]:
-        compare("Punishing mistakes", mine, theirs, 30,
+        compare("Punishing mistakes", "punish", mine, theirs, 30,
                 f"You answer an opponent's mistake well {100 * mine[0] / mine[1]:.0f}% of the time. "
                 f"They do it {100 * theirs[0] / theirs[1]:.0f}% of the time.")
 
@@ -555,7 +560,7 @@ def strengths_and_weaknesses(games):
     losing = [g for g in games if g["worst"] <= LOSING]
     mine = sum(g["score"] == 1 for g in winning), len(winning)
     theirs = sum(g["score"] == 0 for g in losing), len(losing)
-    compare("Winning won games", mine, theirs, 10,
+    compare("Winning won games", "win", mine, theirs, 10,
             f"You won {mine[0]} of the {mine[1]} games where you were clearly ahead. "
             f"Your opponents won {theirs[0]} of {theirs[1]}.")
 
@@ -569,12 +574,14 @@ def strengths_and_weaknesses(games):
             # Bad positions that still bring points, or the reverse, are neither.
             if (mean - 50) * (score - 0.5) <= 0:
                 continue
-            rows.append(((mean - 50) / (spread / math.sqrt(len(group))), f"{family} as {color.capitalize()}",
-                         f"After 10 moves your winning chances are {mean:.0f}% on average. "
-                         f"You scored {record(group)['score_percent']}% in {len(group)} games."))
+            rows.append(((mean - 50) / (spread / math.sqrt(len(group))), {
+                "title": f"{family} as {color.capitalize()}", "icon": color,
+                "detail": f"After 10 moves your winning chances are {mean:.0f}% on average. "
+                          f"You scored {record(group)['score_percent']}% in {len(group)} games.",
+                "mine": round(mean), "theirs": 50, "unit": "%", "against": "Even"}))
 
-    rows.sort(reverse=True)
-    pick = lambda chosen: [{"title": title, "detail": detail} for _, title, detail in chosen[:3]]
+    rows.sort(key=lambda r: r[0], reverse=True)
+    pick = lambda chosen: [row for _, row in chosen[:3]]
     return pick([r for r in rows if r[0] >= 1.3]), pick([r for r in reversed(rows) if r[0] <= -1.3])
 
 
@@ -588,29 +595,29 @@ def progress(games):
     now, best = rated[0]["rating"], max(g["rating"] for g in rated)
     wins = []
 
-    def won(title, detail):
-        wins.append({"title": title, "detail": detail})
+    def won(icon, title, detail):
+        wins.append({"icon": icon, "title": title, "detail": detail})
 
     if now == best and len(rated) >= RECENT:
-        won("A new high", f"{now} is your best rating in your last {len(rated)} games.")
+        won("crown", "A new high", f"{now} is your best rating in your last {len(rated)} games.")
     if len(rated) > RECENT and now - rated[RECENT]["rating"] >= 10:
-        won(f"Up {now - rated[RECENT]['rating']} points", f"From {rated[RECENT]['rating']} to {now} in your last {RECENT} games.")
+        won("trending-up", f"Up {now - rated[RECENT]['rating']} points", f"From {rated[RECENT]['rating']} to {now} in your last {RECENT} games.")
     streak = next((i for i, g in enumerate(games) if g["score"] != 1), len(games))
     if streak >= 3:
-        won(f"{streak} wins in a row", "And still running.")
+        won("flame", f"{streak} wins in a row", "And still running.")
     for phase in PHASES:
         new, old = ([m for g in group for m in g["moves"] if m[0] and m[1] == phase] for group in (recent, earlier))
         if min(len(new), len(old)) >= 100 and z_score(*clean(new), *clean(old)) >= 1.3:
-            won(f"A cleaner {phase}", f"{rate(new)['errors_per_100']} serious mistakes per 100 moves in your last "
+            won("sparkles", f"A cleaner {phase}", f"{rate(new)['errors_per_100']} serious mistakes per 100 moves in your last "
                                       f"{RECENT} games, down from {rate(old)['errors_per_100']}.")
     flawless = [g for g in recent if g["score"] == 1 and sum(m[0] for m in g["moves"]) >= 20
                 and all(m[3] < MISTAKE for m in g["moves"] if m[0])]
     if flawless:
-        won("Flawless wins" if len(flawless) > 1 else "A flawless win",
+        won("star", "Flawless wins" if len(flawless) > 1 else "A flawless win",
             f"{len(flawless)} of your last {RECENT} games won without one serious mistake.")
     upset = max((g for g in recent if g["score"] == 1), key=lambda g: g["opponent_rating"] - g["rating"], default=None)
     if upset and upset["opponent_rating"] - upset["rating"] >= 40:
-        won(f"Beat a {upset['opponent_rating']}", f"They were rated {upset['opponent_rating'] - upset['rating']} points above you.")
+        won("swords", f"Beat a {upset['opponent_rating']}", f"They were rated {upset['opponent_rating'] - upset['rating']} points above you.")
     target = best if best > now else (now // 50 + 1) * 50
     return {
         "wins": wins[:4],
@@ -660,10 +667,12 @@ FOCUS_THEMES = [*PHASES, "allowed mate", "missed mate", "lost material", "missed
                 "time management", "converting winning positions"]
 COACH_SCHEMA = {
     "type": "object",
-    "required": ["headline", "lesson", "evidence", "do_today", "cheer", "drill_notes", "focus"],
+    "required": ["headline", "lesson", "talk", "moment", "evidence", "do_today", "cheer", "drill_notes", "focus"],
     "properties": {
         "headline": {"type": "string"},
         "lesson": {"type": "string"},
+        "talk": {"type": "string"},
+        "moment": {"type": "string"},
         "evidence": {"type": "string"},
         "do_today": {"type": "string"},
         "cheer": {"type": "string"},
@@ -673,7 +682,7 @@ COACH_SCHEMA = {
         "focus": {"type": "object", "required": ["theme", "why", "plan"], "properties": {
             "theme": {"enum": FOCUS_THEMES},
             "why": {"type": "string"},
-            "plan": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 5}}},
+            "plan": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 3}}},
     },
 }
 
@@ -713,17 +722,23 @@ def bite(force=False, show=True, sync_errors=()):
     measured |= {"strengths": strengths, "weaknesses": weaknesses, "progress": progress(games)}
     yesterday = str(today - dt.timedelta(days=1))
     fresh = [g for g in games if g["played"][:10] >= yesterday]
+    # Positions the lesson may show. Exercises are left out: the board would give the answer away.
+    asked = {d["key"] for d in drills}
+    moments = {f"{g['id']}:{e['ply']}": e for g in fresh or games[:3] for e in g["errors"]
+               if "best_uci" in e and f"{g['id']}:{e['ply']}" not in asked}
     payload = {
         "today": str(today),
         "findings": measured | {"progress": {k: v for k, v in measured["progress"].items() if k != "ratings"}},
         "current_focus": focus,
         "choose_new_focus": new_week,
         "recent_lessons": state.get("lessons", [])[-7:],
-        "games_since_yesterday": [
+        "played_since_yesterday": bool(fresh),
+        "newest_games": [
             {k: g[k] for k in ("color", "score", "opening", "speed", "best", "worst", "rating", "opponent_rating")}
-            | {"mistakes": [{k: e.get(k) for k in ("ply", "phase", "played", "best", "kind", "before", "after")}
+            | {"mistakes": [{"moment": key if (key := f"{g['id']}:{e['ply']}") in moments else None}
+                            | {k: e.get(k) for k in ("ply", "phase", "played", "best", "kind", "before", "after")}
                             for e in g["errors"] if e["loss"] >= MISTAKE]}
-            for g in fresh],
+            for g in fresh or games[:3]],
         "drills": [{"color": d["game"]["color"], "opening": d["game"]["opening"], "pieces": piece_list(d["fen"]),
                     "best_line": tell(d["fen"], d["best_line"]), "after_best": effects(d["fen"], d["best"]),
                     "after_played": effects(d["fen"], d["played"]),
@@ -748,6 +763,9 @@ def bite(force=False, show=True, sync_errors=()):
         shown.setdefault(d["key"], []).append(str(today))
     BITES.mkdir(parents=True, exist_ok=True)
     data = day_data(today, measured, coach, focus, drills, notes)
+    # The coach picks the position; the costliest mistake stands in when there is no valid pick.
+    key = coach["moment"] if coach and coach["moment"] in moments else max(moments, key=lambda k: moments[k]["loss"], default=None)
+    data["moment"] = key and moment(moments[key])
     data["audio"] = record_voice(BITES / "audio" / str(today), voice_script(data))
     page.write_text(as_script("day", data))
     publish()
@@ -819,6 +837,13 @@ def frames(fen, sans):
     return steps
 
 
+def moment(error):
+    board = chess.Board(error["fen"])
+    return {"board": board.board_fen(), "white": board.turn, "played": board.parse_san(error["played"]).uci(),
+            "playedSan": error["played"], "best": error["best_uci"], "bestSan": error["best"],
+            "before": error["before"], "after": error["after"]}
+
+
 def line_sans(line):
     return re.sub(r"\d+\.+", "", line).split()
 
@@ -835,7 +860,7 @@ def day_data(today, measured, coach, focus, drills, notes):
             "playedLine": frames(d["fen"], [d["played"], *line_sans(d.get("punished_by", ""))]),
             "before": d["before"], "after": d["after"],
             "url": d["game"]["url"] + ("" if d["game"]["id"].startswith("chesscom") else f"#{d['ply']}"),
-            "date": d["game"]["played"][:10], "opening": d["game"]["opening"], "phase": d["phase"],
+            "date": d["game"]["played"][:10], "opening": d["game"]["opening"], "family": d["game"]["family"], "phase": d["phase"],
             "hint": note.get("hint", ""), "why": note.get("why", ""), "move": d["ply"] // 2 + 1,
         })
     return {
@@ -873,7 +898,7 @@ def voice_script(data):
     if not coach:
         return {}
     listing = lambda rows: ". ".join(row["title"] for row in rows)
-    clips = {"lesson": f"{coach['headline']}. {coach['lesson']} In your next game: {coach['do_today']}"}
+    clips = {"lesson": f"{coach['headline']}. {coach['talk']} In your next game: {coach['do_today']}"}
     for i, drill in enumerate(data["drills"], 1):
         side = "White" if drill["white"] else "Black"
         clips[f"ask-{i}"] = f"Exercise {i}. {side} to move. You missed this one. Find the best move."

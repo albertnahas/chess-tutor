@@ -82,7 +82,7 @@ uv run --script skills/chess-tutor/tutor.py setup --lichess YOUR_NAME --chesscom
 uv run --script skills/chess-tutor/tutor.py daily
 ```
 
-One account is enough. The page is always at `~/.local/share/chess-tutor/bites/index.html`. To get it every morning, schedule the `daily` command with cron or launchd.
+One account is enough, and with two your games are combined: exercises, strengths, openings and trophies draw on both. Your rating, radar and then-and-now charts use the site and speed you play most, because ratings on the two sites do not compare. The page is always at `~/.local/share/chess-tutor/bites/index.html`. To get it every morning, schedule the `daily` command with cron or launchd.
 
 ### Voice (optional)
 

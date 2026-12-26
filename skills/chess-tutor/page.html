@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess bite</title>
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#f6f4ef, #1c1a17); --card: light-dark(#fff, #272420);
+  --ink: light-dark(#26231e, #ece7dd); --soft: light-dark(#6d675c, #a59d8f); --line: light-dark(#e3ddd0, #3b3730);
+  --good: light-dark(#3f7a2a, #8fc46f); --bad: light-dark(#b0402f, #e88a78); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 ui-sans-serif, system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 4px 0 16px; text-wrap: balance; }
+h2 { font-size: 20px; margin: 48px 0 14px; }
+p { margin: 0 0 12px; max-width: 65ch; }
+.soft { color: var(--soft); font-size: 15px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+.drill { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 22px; }
+.drill svg { width: 100%; height: auto; display: block; cursor: pointer; touch-action: manipulation; }
+.drill h3 { margin: 0 0 8px; font-size: 18px; }
+button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: transparent; color: inherit; cursor: pointer; margin: 0 6px 10px 0; }
+button:hover { border-color: var(--soft); }
+.good { color: var(--good); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; }
+th, td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--soft); font-weight: 500; }
+a { color: inherit; }
+@media (max-width: 680px) { .drill { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById('data').textContent)
+const app = document.getElementById('app')
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag)
+  if (text !== undefined) node.textContent = text
+  if (cls) node.className = cls
+  return node
+}
+const add = (parent, ...nodes) => { parent.append(...nodes); return parent }
+
+add(app, el('div', data.date, 'soft'), el('h1', data.coach?.headline ?? 'Exercises from your own games'))
+data.notes.forEach(note => add(app, el('p', note, 'bad')))
+if (data.coach) add(app, el('p', data.coach.lesson), el('p', data.coach.evidence, 'soft'),
+  add(el('div', undefined, 'card'), el('strong', 'Today: '), data.coach.do_today))
+
+if (data.drills.length) add(app, el('h2', 'Find the better move'),
+  el('p', 'These are positions you got wrong. Click a piece, then the square it should go to.', 'soft'))
+
+data.drills.forEach(drill => {
+  const card = el('div', undefined, 'card drill'), boardBox = el('div'), side = el('div')
+  boardBox.innerHTML = drill.svg
+  const svg = boardBox.querySelector('svg'), feedback = el('p'), answer = el('div')
+  feedback.setAttribute('role', 'status')
+  answer.hidden = true
+  add(answer,
+    add(el('p'), el('span', drill.bestSan, 'good'), `  ${drill.line}`),
+    add(el('p'), 'You played ', el('span', drill.played, 'bad'),
+      `: your winning chances went from ${drill.before}% to ${drill.after}%.` + (drill.punished ? ` It runs into ${drill.punished}` : '')),
+    el('p', drill.why))
+  const reveal = () => { answer.hidden = false }
+  const hint = el('button', 'Hint'), show = el('button', 'Show answer'), link = el('a', 'Open the game')
+  hint.onclick = () => { feedback.className = ''; feedback.textContent = drill.hint }
+  show.onclick = reveal
+  link.href = drill.url
+  link.target = '_blank'
+  const buttons = add(el('div'), ...(drill.hint ? [hint, show] : [show]))
+  add(side, el('h3', `${drill.white ? 'White' : 'Black'} to move`),
+    el('p', `Move ${drill.move}, ${drill.opening}, ${drill.date}`, 'soft'), buttons, feedback, answer,
+    add(el('p', undefined, 'soft'), link))
+
+  let from = null
+  const mark = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+  Object.entries({ width: 45, height: 45, fill: 'none', stroke: '#e0862b', 'stroke-width': 4, 'pointer-events': 'none' })
+    .forEach(([key, value]) => mark.setAttribute(key, value))
+  svg.addEventListener('click', event => {
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse())
+    const column = Math.floor((point.x - 15) / 45), row = Math.floor((point.y - 15) / 45)
+    if (column < 0 || column > 7 || row < 0 || row > 7) return
+    const square = 'abcdefgh'[drill.white ? column : 7 - column] + (drill.white ? 8 - row : row + 1)
+    if (!from) {
+      from = square
+      mark.setAttribute('x', 15 + column * 45)
+      mark.setAttribute('y', 15 + row * 45)
+      svg.append(mark)
+      return
+    }
+    mark.remove()
+    if (from !== square) {
+      const right = from + square === drill.best.slice(0, 4)
+      feedback.className = right ? 'good' : 'bad'
+      feedback.textContent = right ? 'Yes, that is it.' : 'Not that one. Try again.'
+      if (right) reveal()
+    }
+    from = null
+  })
+  add(app, add(card, boardBox, side))
+})
+
+if (data.focus) {
+  const steps = el('ol')
+  data.focus.plan.forEach(step => add(steps, el('li', step)))
+  add(app, el('h2', `This week: ${data.focus.theme}`), el('p', data.focus.why), steps)
+}
+
+const table = (head, rows) => {
+  const node = el('table')
+  add(node, add(el('tr'), ...head.map(text => el('th', text))))
+  rows.forEach(row => add(node, add(el('tr'), ...row.map(text => el('td', text)))))
+  return add(el('div', undefined, 'scroll'), node)
+}
+const { stats } = data
+add(app, el('h2', 'Your numbers'),
+  el('p', `Last ${stats.games} games, since ${stats.from}. Ratings: ${Object.entries(stats.ratings).map(([name, value]) => `${name} ${value}`).join(', ')}. Won ${stats.winning.won} of the ${stats.winning.games} games where you were clearly winning; opponents won ${stats.winning.opponents_won} of ${stats.winning.opponents_games}.`, 'soft'),
+  table(['Serious mistakes per 100 moves', 'You', 'Opponents'], Object.entries(stats.phases).map(([phase, side]) =>
+    [phase, side.me?.errors_per_100 ?? 'no moves', side.opponents?.errors_per_100 ?? 'no moves'])))
+if (stats.openings.length) add(app, el('h2', 'Openings, weakest first'),
+  table(['Opening', 'As', 'Games', 'Score', 'Winning chances after 10 moves'], stats.openings.map(row =>
+    [row.opening, row.color, row.games, `${row.score_percent}%`, `${Math.round(row.win_chance_after_10_moves)}%`])))
+</script>
+</body>
+</html>

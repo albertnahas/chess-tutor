@@ -123,6 +123,28 @@ def test_strengths_and_weaknesses_are_relative_to_opponents():
     assert tutor.strengths_and_weaknesses([fake_game(i, 0, 0, 1, 1500) for i in range(9)]) == ([], [])
 
 
+def test_radar_puts_equal_players_in_the_middle():
+    equal = [fake_game(i, 0, 0, 1, 1500) for i in range(100)]
+    assert tutor.radar(equal) == {"axes": ["Endgame"], "now": [50], "before": [50], "games": 50}
+    better = [fake_game(i, 0, 20, 1, 1500) for i in range(50)] + equal[:50]
+    assert tutor.radar(better)["now"][0] > 90 and tutor.radar(better)["before"] == [50, 50][:len(tutor.radar(better)["axes"])]
+    assert tutor.radar(equal[:60])["before"] == []
+
+
+def test_change_over_time_reads_oldest_first():
+    games = [fake_game(i, 0, 0, 1, 1500) for i in range(50)] + [fake_game(i, 20, 0, 0, 1500) for i in range(50)]
+    result = tutor.over_time(games)
+    assert [p["me"] for p in result["lines"]["endgame"]] == [100, 100, 0, 0]
+    assert result["then_and_now"][0] == {"name": "Score", "then": 0, "now": 100, "unit": "%", "up_is_good": True}
+
+
+def test_trophies_come_from_real_games():
+    games = [fake_game(i, 0, 0, 1 if i == 0 else 0, 1300) for i in range(4)]
+    games[0] |= {"worst": 4, "url": "u"}
+    earned = {t["name"]: t["count"] for t in tutor.trophies(games)}
+    assert earned == {"Giant Slayer": 1, "Houdini": 1, "Ice Cold": 1, "Phoenix": 1, "Explorer": 1, "Lift-off": 1, "Buzzer Beater": 0, "Stone Grinder": 0}
+
+
 def test_progress_only_celebrates_what_happened():
     losing = [fake_game(i, 20, 0, 0, 1500 + i) for i in range(40)]
     down = tutor.progress(losing)

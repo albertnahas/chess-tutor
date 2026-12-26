@@ -208,6 +208,37 @@ td:last-child { width: 40%; min-width: 150px; }
 .meter { position: relative; background: var(--sunk); border-radius: 0 4px 4px 0; }
 .meter::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
 
+/* Radar, trophies, then and now */
+.shape { display: grid; grid-template-rows: auto 1fr auto; align-items: center; }
+.web { display: block; width: 100%; max-width: 480px; margin: 4px auto 0; overflow: visible; }
+.rating { display: grid; grid-template-rows: auto 1fr; }
+.rating .chart svg { height: 100%; min-height: 150px; }
+.web text { font: 600 13px system-ui; fill: var(--ink); }
+.web text.value { font-weight: 500; fill: var(--soft); }
+.web .now { transform-origin: 0 0; animation: bloom .7s var(--ease) both; }
+@keyframes bloom { from { transform: scale(.05); opacity: 0; } }
+.key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 14px; color: var(--soft); margin-top: 6px; }
+.key span { display: inline-flex; align-items: center; gap: 7px; }
+.key i { width: 18px; height: 0; border-top: 3px solid var(--accent); }
+.key .was { border-top: 2px dashed var(--gold); } .key .par { border-top: 2px solid var(--other); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 18px 6px; margin-top: 16px; }
+.trophy { display: grid; justify-items: center; align-content: start; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; }
+.medal { --metal: #b98254; position: relative; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; color: #1b1306; overflow: hidden; transition: rotate .25s var(--ease), scale .25s var(--ease);
+  background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / .6), transparent 46%), var(--metal); box-shadow: inset 0 0 0 4px rgb(255 255 255 / .28), 0 3px 8px rgb(0 0 0 / .22); }
+.medal .icon { width: 30px; height: 30px; }
+.medal::after { content: ""; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / .75) 50%, transparent 58%); translate: -100% 0; }
+.trophy:hover .medal, .trophy:focus-visible .medal { rotate: -8deg; scale: 1.1; }
+.trophy:hover .medal::after, .trophy.fresh .medal::after { translate: 100% 0; transition: translate .7s; }
+.trophy.fresh .medal { animation: pop .6s .3s var(--ease) both; }
+.tier-2 { --metal: #b9c3c0; } .tier-3 { --metal: #e8b931; } .tier-4 { --metal: #7fd0ee; }
+.tier-0 { background: none; box-shadow: none; border: 2px dashed var(--other); color: var(--other); }
+.times { font-size: 13px; font-weight: 500; color: var(--soft); font-variant-numeric: tabular-nums; }
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.change { display: grid; gap: 4px; align-content: start; }
+.change .between { flex-wrap: nowrap; }
+.change .icon { width: 26px; height: 26px; }
+.spark { display: block; width: 100%; height: 58px; overflow: visible; }
+
 /* Guided tour */
 .tour { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; display: grid; gap: 6px; padding: 8px 10px; background: var(--ink); color: var(--page); border-radius: 16px; box-shadow: 0 12px 36px rgb(0 0 0 / .32); max-width: calc(100vw - 24px); }
 .tour .row { flex-wrap: nowrap; gap: 2px; }
@@ -241,7 +272,6 @@ td:last-child { width: 40%; min-width: 150px; }
 <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
 <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol>
 <symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="m9 15 2 2 4-4" /></symbol>
-<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></symbol>
 <symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
 <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
@@ -255,9 +285,6 @@ td:last-child { width: 40%; min-width: 150px; }
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol>
 <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol>
-<symbol id="i-footprints" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0" /><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0" /><path d="M16 17h4" /><path d="M4 13h4" /></symbol>
-<symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /><path d="M5 2h14" /><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol>
-<symbol id="i-infinity" viewBox="0 0 24 24"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" /></symbol>
 <symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></symbol>
 <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" /><path d="M11 12 5.12 2.2" /><path d="m13 12 5.88-9.8" /><path d="M8 7h8" /><circle cx="12" cy="17" r="5" /><path d="M12 18v-2h-.5" /></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
@@ -276,6 +303,18 @@ td:last-child { width: 40%; min-width: 150px; }
 <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" /><path d="m16.5 14.5 5-5" /><path d="m16.5 9.5 5 5" /></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
 <symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol>
+<symbol id="i-mountain" viewBox="0 0 24 24"><path d="M9.895 2.553a1 1 0 0 0-1.777-.021l-.061.135-6 17A1 1 0 0 0 3 21h18a1 1 0 0 0 .942-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z" /></symbol>
+<symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /><path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /><path d="M9 10v1" /></symbol>
+<symbol id="i-snowflake" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18" /><path d="M10 4 8.75 6.5 6 6" /><path d="m14 20 1.25-2.5L18 18" /><path d="m14 4 1.25 2.5L18 6" /><path d="m17 21-3-6h-4" /><path d="m17 3-3 6 1.5 3" /><path d="M2 12h6.5L10 9" /><path d="m20 10-1.5 2 1.5 2" /><path d="M22 12h-6.5L14 15" /><path d="m4 10 1.5 2L4 14" /><path d="m7 21 3-6-1.5-3" /><path d="m7 3 3 6h4" /></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></symbol>
+<symbol id="i-pickaxe" viewBox="0 0 24 24"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999" /><path d="M15.973 4.027A13 13 0 0 0 5.902 2.373c-1.398.342-1.092 2.158.277 2.601a19.9 19.9 0 0 1 5.822 3.024" /><path d="M16.001 11.999a19.9 19.9 0 0 1 3.024 5.824c.444 1.369 2.26 1.676 2.603.278A13 13 0 0 0 20 8.069" /><path d="M18.352 3.352a1.205 1.205 0 0 0-1.704 0l-5.296 5.296a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l5.296-5.296a1.205 1.205 0 0 0 0-1.704z" /></symbol>
+<symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol>
+<symbol id="i-bird" viewBox="0 0 24 24"><path d="M16 7h.01" /><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" /><path d="m20 7 2 .5-2 .5" /><path d="M10 18v3" /><path d="M14 17.75V21" /><path d="M7 18a6 6 0 0 0 3.84-10.61" /></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol>
+<symbol id="i-radar" viewBox="0 0 24 24"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" /><path d="M4 6h.01" /><path d="M2.29 9.62a10 10 0 1 0 19.02-1.27" /><path d="M16.24 7.76a6 6 0 1 0-8.01 8.91" /><path d="M12 18h.01" /><path d="M17.99 11.66a6 6 0 0 1-2.22 5.01" /><circle cx="12" cy="12" r="2" /><path d="m13.41 10.59 5.66-5.66" /></symbol>
+<symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+<symbol id="i-arrow-down-right" viewBox="0 0 24 24"><path d="m7 7 10 10" /><path d="M17 7v10H7" /></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
 </svg>
 <header class="bar"><div>
   <nav class="views" aria-label="Views"></nav>
@@ -793,6 +832,43 @@ function today({ coach, notes, audio, drills, moment, focus, progress: { wins } 
     ...(wins.length ? [tile(icon(wins[0].icon, 'gold'), wins[0].title, el('p', { textContent: wins[0].detail }))] : []))]
 }
 
+/* Six skills against the opponents, now and before. The middle ring is their level. */
+function web({ axes, now, before, games }) {
+  const spot = (index, value) => {
+    const angle = index / axes.length * 2 * Math.PI - Math.PI / 2, reach = Math.min(1, Math.max(.04, (value - 25) / 50)) * 110
+    return [Math.cos(angle) * reach, Math.sin(angle) * reach]
+  }
+  const outline = values => values.map((value, index) => spot(index, value).map(Math.round).join()).join(' ')
+  const ring = (value, attributes) => shape('polygon', { points: outline(axes.map(() => value)), fill: 'none', stroke: 'var(--line)', ...attributes })
+  return [shape('svg', { class: 'web', viewBox: '-190 -152 380 312', role: 'img',
+    'aria-label': `Skills, where 50 is level with your opponents. ${axes.map((name, index) => `${name} ${now[index]}${before.length ? `, was ${before[index]}` : ''}`).join('. ')}.` },
+    ring(75, {}), ring(62, {}), ring(37, {}), ...axes.map((_, index) => { const [x2, y2] = spot(index, 75); return shape('line', { x1: 0, y1: 0, x2, y2, stroke: 'var(--line)' }) }),
+    ring(50, { stroke: 'var(--other)', 'stroke-width': 2 }),
+    ...(before.length ? [shape('polygon', { points: outline(before), fill: 'none', stroke: 'var(--gold)', 'stroke-width': 2, 'stroke-dasharray': '5 5', 'stroke-linejoin': 'round' })] : []),
+    shape('g', { class: 'now' }, shape('polygon', { points: outline(now), fill: 'var(--accent)', 'fill-opacity': .24, stroke: 'var(--accent)', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+      ...now.map((value, index) => { const [cx, cy] = spot(index, value); return shape('circle', { cx, cy, r: 4.5, fill: 'var(--accent)' }) })),
+    ...axes.map((name, index) => {
+      const [x, y] = spot(index, 75), side = Math.abs(x) < 20 ? 'middle' : x > 0 ? 'start' : 'end'
+      const label = shape('text', { x: x * 1.09, y: y * 1.09 + (Math.abs(x) < 20 ? y < 0 ? -20 : 14 : -3), 'text-anchor': side }, name)
+      return shape('g', {}, label, shape('text', { class: 'value', x: x * 1.09, y: +label.getAttribute('y') + 16, 'text-anchor': side }, String(now[index])))
+    })),
+  el('div', { className: 'key' }, el('span', {}, el('i'), `Last ${games} games`), ...(before.length ? [el('span', {}, el('i', { className: 'was' }), `${games} before`)] : []),
+    el('span', {}, el('i', { className: 'par' }), 'Opponents'))]
+}
+
+const TIER = ['', 'bronze', 'silver', 'gold', 'diamond']
+function shelf(trophies, newest) {
+  const seen = store.get('tiers')
+  const row = el('div', { className: 'shelf' }, ...trophies.map(({ name, icon: picture, how, count, tier, next, url }) => {
+    const fresh = newest && seen && tier > (seen[name] ?? 0)
+    const tip = `${tier ? `${name}, ${TIER[tier]}. ` : ''}${how}.${next ? ` ${next - count} more for ${TIER[tier + 1]}.` : ''}`
+    return explain(el(url ? 'a' : 'button', { className: `trophy ${fresh ? 'fresh' : ''}`, ...(url ? { href: url, target: '_blank', rel: 'noopener' } : { type: 'button' }) },
+      el('span', { className: `medal tier-${tier}` }, icon(picture)), name, el('span', { className: 'times', textContent: count ? `×${count}` : 'Not yet' })), tip)
+  }))
+  if (newest) store.set('tiers', Object.fromEntries(trophies.map(({ name, tier }) => [name, tier])))
+  return row
+}
+
 const badges = () => el('div', { className: 'badges', id: 'badges' }, ...tally().badges.map(badge =>
   explain(el('button', { className: `badge ${badge.earned ? 'earned' : ''}`, type: 'button' }, el('span', { className: 'ring', style: `--at:${badge.have / badge.need * 100}` }, icon(badge.picture)), badge.name),
     badge.earned ? `${badge.name}, earned. ${badge.how}` : `${badge.how}. ${badge.have} of ${badge.need}`)))
@@ -827,7 +903,7 @@ function duel(mine, theirs, { unit = '', against = 'Opponents', top = Math.max(m
   return el('div', { className: 'duel' }, 'You', bar(mine, worse ? 'worse' : 'me'), against, bar(theirs, ''))
 }
 
-function progress({ coach, strengths, weaknesses, progress: { wins, ratings, next_goal: goal } }) {
+function progress({ date, coach, strengths, weaknesses, radar, trophies, progress: { wins, ratings, next_goal: goal } }) {
   const column = (picture, tone, title, rows) => el('div', { className: 'card' }, el('h2', { className: 'title' }, icon(picture, tone), title), ...(rows.length
     ? rows.map(row => el('details', { className: 'insight' }, el('summary', {}, themeIcon(row.icon), el('strong', { textContent: row.title }), icon('chevron-right'),
       el('span'), duel(row.mine, row.theirs, { unit: row.unit === '%' ? '%' : '', against: row.against, worse: tone === 'bad' })), el('p', { className: 'soft', textContent: row.detail })))
@@ -837,23 +913,51 @@ function progress({ coach, strengths, weaknesses, progress: { wins, ratings, nex
     ...(coach ? [el('p', { className: 'cheer', textContent: coach.cheer })] : []),
     el('div', { className: 'chips' }, ...wins.map(win => explain(el('button', { className: 'chip', type: 'button' }, icon(win.icon, 'gold'), win.title), `${win.title}. ${win.detail}`)),
       explain(el('button', { className: 'chip', type: 'button' }, icon('target', 'good'), `${goal.points_away} to ${goal.rating}`), goal.is_personal_best ? 'Points to your recent best rating' : 'Points to your next target')),
-    el('div', { className: 'split' }, column('trending-up', 'good', 'Strengths', strengths), column('triangle-alert', 'bad', 'To work on', weaknesses)),
-    el('div', { className: 'card' }, el('div', { className: 'between' }, el('h2', { className: 'title' }, icon('chart-column'), 'Rating'),
-      el('span', { className: 'soft', textContent: `Now ${ratings.at(-1).rating}, best ${highest}` })), ratingChart(ratings)),
-    el('div', { className: 'card' }, el('h2', { className: 'title' }, icon('medal'), 'Badges'), badges()))]
+    el('div', { className: 'split' },
+      ...(radar.axes.length > 2 ? [el('div', { className: 'card shape' }, el('h2', { className: 'title' }, icon('radar'), 'Your shape'), ...web(radar))] : []),
+      el('div', { className: 'stack' }, column('trending-up', 'good', 'Strengths', strengths), column('triangle-alert', 'bad', 'To work on', weaknesses))),
+    el('div', { className: 'card' }, el('div', { className: 'between' }, el('h2', { className: 'title' }, icon('trophy'), 'Trophies'),
+      el('span', { className: 'soft', textContent: 'Won in your real games' })), shelf(trophies, date === list[0].date)),
+    el('div', { className: 'split' },
+      el('div', { className: 'card rating' }, el('div', { className: 'between' }, el('h2', { className: 'title' }, icon('chart-column'), 'Rating'),
+        el('span', { className: 'soft', textContent: `Now ${ratings.at(-1).rating}, best ${highest}` })), ratingChart(ratings)),
+      el('div', { className: 'card' }, el('h2', { className: 'title' }, icon('medal'), 'Practice badges'), badges())))]
 }
 
-function numbers({ stats }) {
+/* You and your opponents, one point per block of games, oldest on the left. */
+function spark(points, name, block) {
+  const top = Math.max(1, ...points.flatMap(point => [point.me ?? 0, point.opponents ?? 0]))
+  const x = index => index / (points.length - 1) * 200, y = value => 54 - value / top * 48
+  const path = side => points.map((point, index) => point[side] === null ? null : `${x(index)},${y(point[side])}`).filter(Boolean).join(' ')
+  const line = (side, attributes) => shape('polyline', { points: path(side), fill: 'none', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', ...attributes })
+  return shape('svg', { class: 'spark', viewBox: '0 0 200 58', preserveAspectRatio: 'none', role: 'img',
+    'aria-label': `${name} mistakes per 100 moves, ${block} games per point, oldest first. You: ${points.map(point => point.me ?? 'none').join(', ')}. Opponents: ${points.map(point => point.opponents ?? 'none').join(', ')}.` },
+    shape('line', { x1: 0, x2: 200, y1: 57, y2: 57, stroke: 'var(--line)', 'vector-effect': 'non-scaling-stroke' }),
+    line('opponents', { stroke: 'var(--other)', 'stroke-width': 2 }), line('me', { stroke: 'var(--accent)', 'stroke-width': 3 }))
+}
+
+function changes({ then_and_now: rows, half }) {
+  return [el('div', { className: 'between' }, el('h2', { className: 'title' }, icon('history'), 'Then and now'), el('span', { className: 'soft', textContent: `Last ${half} games against the ${half} before` })),
+    el('div', { className: 'changes' }, ...rows.map(({ name, then, now, unit, up_is_good: up }) => {
+      const same = then === now, good = now > then === up
+      const sign = same ? icon('equal') : icon(now > then ? 'arrow-up-right' : 'arrow-down-right', good ? 'good' : 'bad')
+      return el('div', { className: 'card change' }, el('div', { className: 'between' }, el('span', { className: 'big', textContent: `${now}${unit}` }),
+        explain(el('span', { tabIndex: 0, role: 'img' }, sign), same ? 'No change' : good ? 'Better than before' : 'Worse than before')),
+        el('strong', { textContent: name }), el('span', { className: 'soft', textContent: `was ${then}${unit}` }))
+    }))]
+}
+
+function numbers({ stats, over_time: time }) {
   const rates = phase => [phase.me?.errors_per_100 ?? 0, phase.opponents?.errors_per_100 ?? 0]
   const top = Math.max(1, ...Object.values(stats.phases).flatMap(rates)), { winning } = stats
   const percent = (won, games) => games ? Math.round(won / games * 100) : 0
-  return [el('h1', { className: 'visually-hidden', textContent: 'Your numbers' }), el('div', { className: 'stack' },
-    el('div', { className: 'between' }, el('h2', { textContent: 'Mistakes per 100 moves' }), el('span', { className: 'soft', textContent: `Last ${stats.games} games` })),
+  return [el('h1', { className: 'visually-hidden', textContent: 'Your numbers' }), el('div', { className: 'stack' }, ...(time.then_and_now.length ? changes(time) : []),
+    el('div', { className: 'between' }, el('h2', { textContent: 'Mistakes per 100 moves' }), el('span', { className: 'soft', textContent: `Last ${stats.games} games. Lines: ${time.block} games per step` })),
     el('div', { className: 'trio' }, ...Object.entries(stats.phases).map(([name, phase]) => {
       const [mine, theirs] = rates(phase), worse = mine > theirs * 1.2, better = mine < theirs * .8
       const sign = worse ? ['triangle-alert', 'bad', 'More than your opponents'] : better ? ['check', 'good', 'Fewer than your opponents'] : ['equal', '', 'Level with your opponents']
       return el('div', { className: 'card' }, el('div', { className: 'between' }, el('h3', { className: 'title' }, icon(THEMES[name]), name[0].toUpperCase() + name.slice(1)),
-        explain(el('span', { tabIndex: 0, role: 'img' }, icon(sign[0], sign[1])), sign[2])), duel(mine, theirs, { top, worse }))
+        explain(el('span', { tabIndex: 0, role: 'img' }, icon(sign[0], sign[1])), sign[2])), duel(mine, theirs, { top, worse }), ...(time.lines[name].length > 1 ? [spark(time.lines[name], name, time.block)] : []))
     })),
     el('div', { className: 'card' }, el('div', { className: 'between' }, el('h3', { className: 'title' }, icon('trophy'), 'Winning positions won'),
       el('div', { style: 'flex:0 1 420px' }, duel(percent(winning.won, winning.games), percent(winning.opponents_won, winning.opponents_games), { unit: '%', top: 100 })))),

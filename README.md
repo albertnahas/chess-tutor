@@ -1,29 +1,68 @@
-# Chess tutor
+# ♞ Chess tutor
 
 [![test](https://github.com/albertnahas/chess-tutor/actions/workflows/test.yml/badge.svg)](https://github.com/albertnahas/chess-tutor/actions/workflows/test.yml) ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-17694a) [![MIT](https://img.shields.io/badge/license-MIT-lightgrey)](./LICENSE)
 
-A chess coach that opens every morning with a lesson from the games you just played.
+**You blundered last night. By breakfast, it's a puzzle.**
 
-![An exercise from a real game: the board, a winning-chances bar, and buttons for a hint or the answer](docs/train.png)
+Chess tutor reads the games you just played on Lichess and Chess.com, finds where they went wrong, and opens one short page every morning. No generic puzzles: the mistakes are all yours.
 
-It fetches your new Lichess and Chess.com games, checks every move with Stockfish on your machine, and builds one short page:
+![Solving an exercise: a wrong move bounces back, the right one scores points and the best line plays out](docs/train.gif)
 
-- **Today**: one lesson, shown as a position from your own game with your move and the better one
-- **Train**: up to three positions you got wrong. They come back after 1, 3, 7, 21 and 60 days
-- **Progress**: your top strengths and weaknesses, recent wins, rating, points and badges
-- **Numbers**: mistakes by phase, and how each opening works out for you
+## ♟️ Train on your own blunders
 
-Press **Play tour** and it reads the page aloud, moves along by itself and waits while you solve.
+Up to three positions a day where you missed the best move. Click, drag or use the keyboard. Wrong moves bounce back, right ones fly points to your score, then the best line plays itself out and the next exercise opens. Each position returns after 1, 3, 7, 21 and 60 days, until it sticks.
 
-## Why this one
+## 🎧 Or just press play
 
-Other tools also train you on your own mistakes: [Aimchess](https://aimchess.com) and [Knightly](https://www.knightlychess.com) as subscriptions, [chess-coach](https://github.com/Quentin209/chess-coach) and [chess-self-coach](https://github.com/Bobain/chess-self-coach) as open source. This one differs in three ways:
+![The guided tour: it opens the lesson, moves to an exercise, waits for the move and explains it](docs/tour.gif)
 
-- **The engine judges, a script counts, Claude explains.** Claude gets computed facts and no tools, so it does not have to judge a position itself.
-- **Your real opponents are the yardstick.** "Weak endgames" means you make more endgame mistakes than the people you played, and both numbers are on the page.
-- **It comes to you.** One page a day, spoken if you like, on your own machine with no account.
+The guided tour reads the page aloud, walks you through it and waits while you think. The voice runs on your own machine.
+
+## 📈 See your shape change
+
+![The progress screen with a radar chart, trophies and rating, then the numbers screen comparing then and now](docs/progress.gif)
+
+- **Radar chart**: up to six skills measured against the people you actually played, now and 50 games ago
+- **Then and now**: your score, your mistakes and how often you finish a won game, with an honest arrow up or down
+- **Charts over time**: mistakes in the opening, middlegame and endgame, you against your opponents
+- **Openings**: which ones leave you worse after 10 moves
+
+The demos show a made-up player with positions from real games.
+
+## 🏆 Trophies you can't get on Lichess
+
+They come from your real games, in bronze, silver, gold and diamond.
+
+| Trophy | How to earn it |
+|---|---|
+| 🏔️ **Giant Slayer** | Beat someone rated 100 or more above you |
+| 👻 **Houdini** | Escape with a win or draw from under 10% winning chances |
+| ❄️ **Ice Cold** | Win 20 moves or more without a serious mistake |
+| ⏱️ **Buzzer Beater** | Win after dropping under 5% of your time |
+| ⛏️ **Stone Grinder** | Win a game of 60 moves or more |
+| 🚀 **Lift-off** | Win within 25 moves |
+| 🐦‍🔥 **Phoenix** | Win right after three losses in a row |
+| 🧭 **Explorer** | Win with different openings |
+
+Practice has its own rewards: seven badges, a count of pages finished in a row, and levels from Pawn to King.
+
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+  A[Your new games<br>Lichess, Chess.com] --> B[Stockfish<br>judges every move]
+  B --> C[A script counts<br>patterns and trophies]
+  C --> D[Claude explains<br>in plain words]
+  D --> E[One page<br>every morning]
+```
+
+**The engine judges, the script counts, Claude explains.** Claude gets computed facts and no tools, so it does not have to judge a position itself.
+
+**Your opponents are the yardstick.** "Weak endgames" means you make more endgame mistakes than the people you played, and both numbers are on the page.
 
 On 63 games that Lichess had also analysed, it found 397 of the same 452 mistakes and flagged 52 that Lichess did not.
+
+Similar tools worth knowing: [Aimchess](https://aimchess.com) and [Knightly](https://www.knightlychess.com) are subscriptions, [chess-coach](https://github.com/Quentin209/chess-coach) and [chess-self-coach](https://github.com/Bobain/chess-self-coach) are open source.
 
 ## Install
 

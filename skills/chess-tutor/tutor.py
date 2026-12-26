@@ -41,6 +41,8 @@ CONFIG, STATE = DATA / "config.json", DATA / "state.json"
 USER_AGENT = "chess-tutor/0.1"
 BACKFILL = 150
 WINDOW = 100  # games the patterns are measured on
+HALF = 50  # "now" against the 50 games before
+BLOCK = 25  # games per point on the charts over time
 RECENT = 20  # newest games, compared with the rest of the window
 SCAN = chess.engine.Limit(nodes=100_000)
 VERIFY = chess.engine.Limit(nodes=400_000)
@@ -515,6 +517,126 @@ def clean(moves):
     return sum(m[3] < MISTAKE for m in moves), len(moves)
 
 
+def good_replies(games):
+    """Moves right after the other side's mistake, for the player and for the opponents."""
+    replies = {True: [], False: []}
+    for game in games:
+        for before, reply in zip(game["moves"], game["moves"][1:]):
+            if before[3] >= MISTAKE:
+                replies[reply[0]].append(reply)
+    return clean(replies[True]), clean(replies[False])
+
+
+def conversions(games):
+    """Clearly winning games that were won, by the player and by the opponents."""
+    winning = [g for g in games if g["best"] >= WINNING]
+    losing = [g for g in games if g["worst"] <= LOSING]
+    return (sum(g["score"] == 1 for g in winning), len(winning)), (sum(g["score"] == 0 for g in losing), len(losing))
+
+
+def skills(games):
+    """Six skills from 0 to 100. 50 is level with the opponents, 75 is a third of their failures."""
+    moves = [m for g in games for m in g["moves"]]
+    pairs = {phase.capitalize(): [clean([m for m in moves if m[0] == me and m[1] == phase]) for me in (True, False)]
+             for phase in PHASES}
+    hurried = [m for m in moves if m[5] is not None and m[5] < 0.1]
+    pairs["Time pressure"] = [clean([m for m in hurried if m[0] == me]) for me in (True, False)]
+    pairs["Punishing"] = good_replies(games)
+    pairs["Finishing"] = conversions(games)
+    result = {}
+    for name, (mine, theirs) in pairs.items():
+        if min(mine[1], theirs[1]) >= 8:
+            # Half a failure each keeps a perfect but short record away from the extremes.
+            my_rate, their_rate = ((total - good + 0.5) / (total + 1) for good, total in (mine, theirs))
+            result[name] = round(100 * their_rate / (my_rate + their_rate))
+    return result
+
+
+def main_pool(games):
+    """Games from the site and speed played most. Mixing pools would show a change of opponents, not of skill."""
+    pool = lambda g: (g["id"].split("-")[0], g["speed"])
+    favourite = Counter(map(pool, games[:WINDOW])).most_common(1)[0][0]
+    return [g for g in games if pool(g) == favourite]
+
+
+def radar(games):
+    """The skills now, and in the games before that."""
+    games = main_pool(games)
+    now, before = skills(games[:HALF]), skills(games[HALF:WINDOW])
+    axes = [name for name in now if name in before] if len(games) >= 2 * HALF else list(now)
+    return {"axes": axes, "now": [now[a] for a in axes], "before": [before[a] for a in axes] if len(games) >= 2 * HALF else [],
+            "games": min(HALF, len(games))}
+
+
+def over_time(games):
+    """Mistakes per 100 moves in blocks of games, oldest first, and a then-and-now summary."""
+    games = main_pool(games)
+    blocks = [games[i:i + BLOCK] for i in range(0, len(games) - BLOCK + 1, BLOCK)][:6][::-1]
+    series = {
+        phase: [{side: rate([m for g in block for m in g["moves"] if m[0] == me and m[1] == phase])
+                 for side, me in (("me", True), ("opponents", False))} for block in blocks]
+        for phase in PHASES}
+    lines = {phase: [{side: value["errors_per_100"] if value else None for side, value in point.items()} for point in points]
+             for phase, points in series.items()}
+    rows = []
+    if len(games) >= 2 * HALF:
+        now, then = games[:HALF], games[HALF:WINDOW]
+        mine = lambda group: [m for g in group for m in g["moves"] if m[0]]
+        percent = lambda pair: round(100 * pair[0] / pair[1]) if pair[1] else None
+        rows = [row for row in (
+            {"name": "Score", "then": record(then)["score_percent"], "now": record(now)["score_percent"], "unit": "%", "up_is_good": True},
+            {"name": "Mistakes per 100 moves", "then": rate(mine(then))["errors_per_100"], "now": rate(mine(now))["errors_per_100"],
+             "unit": "", "up_is_good": False},
+            {"name": "Won games finished", "then": percent(conversions(then)[0]), "now": percent(conversions(now)[0]), "unit": "%", "up_is_good": True},
+            {"name": "Average opponent", "then": round(statistics.mean(g["opponent_rating"] for g in then)),
+             "now": round(statistics.mean(g["opponent_rating"] for g in now)), "unit": "", "up_is_good": True},
+        ) if None not in (row["then"], row["now"])]
+    return {"block": BLOCK, "half": HALF, "lines": lines, "then_and_now": rows}
+
+
+def my_moves(game):
+    return [m for m in game["moves"] if m[0]]
+
+
+def after_three_losses(game, games):
+    """`games` is newest first, so the three games before this one follow it."""
+    at = games.index(game)
+    previous = games[at + 1:at + 4]
+    return len(previous) == 3 and all(g["score"] == 0 for g in previous)
+
+
+# Trophies are earned over the board, in real games. Practice earns badges on the page.
+TROPHIES = [
+    ("Giant Slayer", "mountain", "Beat someone rated 100 or more above you",
+     lambda g, _: g["score"] == 1 and g["opponent_rating"] - g["rating"] >= 100),
+    ("Houdini", "ghost", "Escape with a win or draw from under 10% winning chances",
+     lambda g, _: g["score"] > 0 and g["worst"] < 10),
+    ("Ice Cold", "snowflake", "Win 20 moves or more without a serious mistake",
+     lambda g, _: g["score"] == 1 and len(my_moves(g)) >= 20 and all(m[3] < MISTAKE for m in my_moves(g))),
+    ("Buzzer Beater", "timer", "Win after dropping under 5% of your time",
+     lambda g, _: g["score"] == 1 and any(m[5] is not None and m[5] < 0.05 for m in my_moves(g))),
+    ("Stone Grinder", "pickaxe", "Win a game of 60 moves or more", lambda g, _: g["score"] == 1 and len(g["moves"]) >= 120),
+    ("Lift-off", "rocket", "Win within 25 moves", lambda g, _: g["score"] == 1 and 20 <= len(g["moves"]) <= 50),
+    ("Phoenix", "bird", "Win right after three losses in a row", lambda g, games: g["score"] == 1 and after_three_losses(g, games)),
+]
+TIERS = (1, 5, 15, 40)  # bronze, silver, gold, diamond
+
+
+def trophies(games):
+    rows = []
+    for name, icon, how, earned in TROPHIES:
+        hits = [g for g in games if earned(g, games)]
+        rows.append({"name": name, "icon": icon, "how": how, "count": len(hits)})
+        if hits:
+            rows[-1] |= {"last": hits[0]["played"][:10], "url": hits[0]["url"]}
+    won_with = {g["family"] for g in games if g["score"] == 1}
+    rows.append({"name": "Explorer", "icon": "compass", "how": "Win with different openings", "count": len(won_with)})
+    for row in rows:
+        row["tier"] = sum(row["count"] >= step for step in TIERS)
+        row["next"] = next((step for step in TIERS if step > row["count"]), None)
+    return sorted(rows, key=lambda row: (-row["tier"], -row["count"]))
+
+
 def strengths_and_weaknesses(games):
     """Where the player clearly differs from their opponents, or from an equal position."""
     rows = []
@@ -545,21 +667,13 @@ def strengths_and_weaknesses(games):
                 f"{side['me']['errors_per_100']} serious mistakes per 100 moves when under a tenth of your time is left. "
                 f"Your opponents make {side['opponents']['errors_per_100']}.", mistakes(side))
 
-    replies = {True: [], False: []}
-    for game in games:
-        for before, reply in zip(game["moves"], game["moves"][1:]):
-            if before[3] >= MISTAKE:
-                replies[reply[0]].append(reply)
-    mine, theirs = clean(replies[True]), clean(replies[False])
+    mine, theirs = good_replies(games)
     if mine[1] and theirs[1]:
         compare("Punishing mistakes", "punish", mine, theirs, 30,
                 f"You answer an opponent's mistake well {100 * mine[0] / mine[1]:.0f}% of the time. "
                 f"They do it {100 * theirs[0] / theirs[1]:.0f}% of the time.")
 
-    winning = [g for g in games if g["best"] >= WINNING]
-    losing = [g for g in games if g["worst"] <= LOSING]
-    mine = sum(g["score"] == 1 for g in winning), len(winning)
-    theirs = sum(g["score"] == 0 for g in losing), len(losing)
+    mine, theirs = conversions(games)
     compare("Winning won games", "win", mine, theirs, 10,
             f"You won {mine[0]} of the {mine[1]} games where you were clearly ahead. "
             f"Your opponents won {theirs[0]} of {theirs[1]}.")
@@ -589,9 +703,7 @@ def progress(games):
     """What went well lately, only when the numbers show it. `games` is newest first."""
     window = games[:WINDOW]
     recent, earlier = window[:RECENT], window[RECENT:]
-    pool = lambda g: (g["id"].split("-")[0], g["speed"])
-    main_pool = Counter(map(pool, window)).most_common(1)[0][0]
-    rated = [g for g in games if pool(g) == main_pool]
+    rated = main_pool(games)
     now, best = rated[0]["rating"], max(g["rating"] for g in rated)
     wins = []
 
@@ -621,7 +733,6 @@ def progress(games):
     target = best if best > now else (now // 50 + 1) * 50
     return {
         "wins": wins[:4],
-        "pool": " ".join(main_pool),
         "ratings": [{"date": g["played"][:10], "rating": g["rating"]} for g in reversed(rated[:WINDOW])],
         "next_goal": {"rating": target, "points_away": target - now, "is_personal_best": best > now},
     }
@@ -720,6 +831,7 @@ def bite(force=False, show=True, sync_errors=()):
     measured = findings(games)
     strengths, weaknesses = strengths_and_weaknesses(games[:WINDOW])
     measured |= {"strengths": strengths, "weaknesses": weaknesses, "progress": progress(games)}
+    pictures = {"radar": radar(games), "over_time": over_time(games), "trophies": trophies(games)}
     yesterday = str(today - dt.timedelta(days=1))
     fresh = [g for g in games if g["played"][:10] >= yesterday]
     # Positions the lesson may show. Exercises are left out: the board would give the answer away.
@@ -762,7 +874,7 @@ def bite(force=False, show=True, sync_errors=()):
     for d in drills:
         shown.setdefault(d["key"], []).append(str(today))
     BITES.mkdir(parents=True, exist_ok=True)
-    data = day_data(today, measured, coach, focus, drills, notes)
+    data = day_data(today, measured, coach, focus, drills, notes) | pictures
     # The coach picks the position; the costliest mistake stands in when there is no valid pick.
     key = coach["moment"] if coach and coach["moment"] in moments else max(moments, key=lambda k: moments[k]["loss"], default=None)
     data["moment"] = key and moment(moments[key])

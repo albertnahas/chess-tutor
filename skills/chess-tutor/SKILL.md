@@ -24,7 +24,7 @@ Data lives in `~/.local/share/chess-tutor`: `games/<id>.json` per analysed game,
 
 - **"What should I work on?"** Run `sync`, then `findings`. Follow the claim rules in [coach.md](coach.md): compare with `opponents`, give the count behind every pattern, call anything under 8 games a hint. Name one priority, not a list.
 - **"Review my last game."** Run `sync`, then read the newest file in `games/` (sort by `played`). Walk through the `errors` with `loss` of 10 or more, in order: what was played, `best_line`, `punished_by`, and what to watch for next time.
-- **"What am I good at?"** The newest `bites/<date>.js` holds `strengths`, `weaknesses` and `progress`, already compared with the opponents.
+- **"What am I good at?"** The newest `bites/<date>.js` holds `strengths`, `weaknesses`, `radar`, `over_time`, `trophies` and `progress`, already compared with the opponents or with earlier games.
 - **An opening question.** Use `openings_worst_first` and `repeated_errors` first; they show where the player actually goes wrong.
 
 Only finished games are ever fetched. Never help with a game in progress: that is cheating on both sites.

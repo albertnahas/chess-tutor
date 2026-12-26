@@ -19,6 +19,7 @@ import math
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import urllib.error
@@ -503,6 +504,122 @@ def findings(games):
     }
 
 
+def z_score(good_a, all_a, good_b, all_b):
+    """How surely rate a beats rate b; about 1.3 and up is worth mentioning."""
+    pooled = (good_a + good_b) / (all_a + all_b)
+    spread = math.sqrt(pooled * (1 - pooled) * (1 / all_a + 1 / all_b))
+    return (good_a / all_a - good_b / all_b) / spread if spread else 0
+
+
+def clean(moves):
+    return sum(m[3] < MISTAKE for m in moves), len(moves)
+
+
+def strengths_and_weaknesses(games):
+    """Where the player clearly differs from their opponents, or from an equal position."""
+    rows = []
+
+    def compare(title, mine, theirs, minimum, detail):
+        if min(mine[1], theirs[1]) >= minimum:
+            rows.append((z_score(*mine, *theirs), title, detail))
+
+    moves = [m for g in games for m in g["moves"]]
+    for phase in PHASES:
+        side = versus(moves, lambda m: m[1] == phase)
+        if side["me"] and side["opponents"]:
+            compare(phase.capitalize(), clean([m for m in moves if m[0] and m[1] == phase]),
+                    clean([m for m in moves if not m[0] and m[1] == phase]), 100,
+                    f"{side['me']['errors_per_100']} serious mistakes per 100 moves. "
+                    f"Your opponents make {side['opponents']['errors_per_100']}.")
+
+    hurried = [m for m in moves if m[5] is not None and m[5] < 0.1]
+    side = versus(hurried)
+    if side["me"] and side["opponents"]:
+        compare("Playing with little time", clean([m for m in hurried if m[0]]),
+                clean([m for m in hurried if not m[0]]), 50,
+                f"{side['me']['errors_per_100']} serious mistakes per 100 moves when under a tenth of your time is left. "
+                f"Your opponents make {side['opponents']['errors_per_100']}.")
+
+    replies = {True: [], False: []}
+    for game in games:
+        for before, reply in zip(game["moves"], game["moves"][1:]):
+            if before[3] >= MISTAKE:
+                replies[reply[0]].append(reply)
+    mine, theirs = clean(replies[True]), clean(replies[False])
+    if mine[1] and theirs[1]:
+        compare("Punishing mistakes", mine, theirs, 30,
+                f"You answer an opponent's mistake well {100 * mine[0] / mine[1]:.0f}% of the time. "
+                f"They do it {100 * theirs[0] / theirs[1]:.0f}% of the time.")
+
+    winning = [g for g in games if g["best"] >= WINNING]
+    losing = [g for g in games if g["worst"] <= LOSING]
+    mine = sum(g["score"] == 1 for g in winning), len(winning)
+    theirs = sum(g["score"] == 0 for g in losing), len(losing)
+    compare("Winning won games", mine, theirs, 10,
+            f"You won {mine[0]} of the {mine[1]} games where you were clearly ahead. "
+            f"Your opponents won {theirs[0]} of {theirs[1]}.")
+
+    groups = defaultdict(list)
+    for game in games:
+        groups[game["family"], game["color"]].append(game)
+    for (family, color), group in groups.items():
+        chances = [g["after_opening"] for g in group]
+        if len(group) >= 8 and (spread := statistics.stdev(chances)):
+            mean, score = statistics.mean(chances), average(g["score"] for g in group)
+            # Bad positions that still bring points, or the reverse, are neither.
+            if (mean - 50) * (score - 0.5) <= 0:
+                continue
+            rows.append(((mean - 50) / (spread / math.sqrt(len(group))), f"{family} as {color.capitalize()}",
+                         f"After 10 moves your winning chances are {mean:.0f}% on average. "
+                         f"You scored {record(group)['score_percent']}% in {len(group)} games."))
+
+    rows.sort(reverse=True)
+    pick = lambda chosen: [{"title": title, "detail": detail} for _, title, detail in chosen[:3]]
+    return pick([r for r in rows if r[0] >= 1.3]), pick([r for r in reversed(rows) if r[0] <= -1.3])
+
+
+def progress(games):
+    """What went well lately, only when the numbers show it. `games` is newest first."""
+    window = games[:WINDOW]
+    recent, earlier = window[:RECENT], window[RECENT:]
+    pool = lambda g: (g["id"].split("-")[0], g["speed"])
+    main_pool = Counter(map(pool, window)).most_common(1)[0][0]
+    rated = [g for g in games if pool(g) == main_pool]
+    now, best = rated[0]["rating"], max(g["rating"] for g in rated)
+    wins = []
+
+    def won(title, detail):
+        wins.append({"title": title, "detail": detail})
+
+    if now == best and len(rated) >= RECENT:
+        won("A new high", f"{now} is your best rating in your last {len(rated)} games.")
+    if len(rated) > RECENT and now - rated[RECENT]["rating"] >= 10:
+        won(f"Up {now - rated[RECENT]['rating']} points", f"From {rated[RECENT]['rating']} to {now} in your last {RECENT} games.")
+    streak = next((i for i, g in enumerate(games) if g["score"] != 1), len(games))
+    if streak >= 3:
+        won(f"{streak} wins in a row", "And still running.")
+    for phase in PHASES:
+        new, old = ([m for g in group for m in g["moves"] if m[0] and m[1] == phase] for group in (recent, earlier))
+        if min(len(new), len(old)) >= 100 and z_score(*clean(new), *clean(old)) >= 1.3:
+            won(f"A cleaner {phase}", f"{rate(new)['errors_per_100']} serious mistakes per 100 moves in your last "
+                                      f"{RECENT} games, down from {rate(old)['errors_per_100']}.")
+    flawless = [g for g in recent if g["score"] == 1 and sum(m[0] for m in g["moves"]) >= 20
+                and all(m[3] < MISTAKE for m in g["moves"] if m[0])]
+    if flawless:
+        won("Flawless wins" if len(flawless) > 1 else "A flawless win",
+            f"{len(flawless)} of your last {RECENT} games won without one serious mistake.")
+    upset = max((g for g in recent if g["score"] == 1), key=lambda g: g["opponent_rating"] - g["rating"], default=None)
+    if upset and upset["opponent_rating"] - upset["rating"] >= 40:
+        won(f"Beat a {upset['opponent_rating']}", f"They were rated {upset['opponent_rating'] - upset['rating']} points above you.")
+    target = best if best > now else (now // 50 + 1) * 50
+    return {
+        "wins": wins[:4],
+        "pool": " ".join(main_pool),
+        "ratings": [{"date": g["played"][:10], "rating": g["rating"]} for g in reversed(rated[:WINDOW])],
+        "next_goal": {"rating": target, "points_away": target - now, "is_personal_best": best > now},
+    }
+
+
 def all_games():
     games = [json.loads(p.read_text()) for p in GAMES.glob("*.json")]
     return sorted(games, key=lambda g: g["played"], reverse=True)
@@ -543,12 +660,13 @@ FOCUS_THEMES = [*PHASES, "allowed mate", "missed mate", "lost material", "missed
                 "time management", "converting winning positions"]
 COACH_SCHEMA = {
     "type": "object",
-    "required": ["headline", "lesson", "evidence", "do_today", "drill_notes", "focus"],
+    "required": ["headline", "lesson", "evidence", "do_today", "cheer", "drill_notes", "focus"],
     "properties": {
         "headline": {"type": "string"},
         "lesson": {"type": "string"},
         "evidence": {"type": "string"},
         "do_today": {"type": "string"},
+        "cheer": {"type": "string"},
         "drill_notes": {"type": "array", "items": {
             "type": "object", "required": ["hint", "why"],
             "properties": {"hint": {"type": "string"}, "why": {"type": "string"}}}},
@@ -574,9 +692,9 @@ def ask_coach(payload):
 
 def bite(force=False, show=True, sync_errors=()):
     today = dt.date.today()
-    page = BITES / f"{today}.html"
+    page = BITES / f"{today}.js"
     if page.exists() and not force:
-        print(f"Today's page already exists: {page}")
+        print(f"Today's page already exists: {BITES / 'index.html'}")
         return
     games = all_games()
     if not games:
@@ -591,11 +709,13 @@ def bite(force=False, show=True, sync_errors=()):
             dates.pop()
     drills = pick_drills(games, shown, today, focus["theme"] if focus else None)
     measured = findings(games)
+    strengths, weaknesses = strengths_and_weaknesses(games[:WINDOW])
+    measured |= {"strengths": strengths, "weaknesses": weaknesses, "progress": progress(games)}
     yesterday = str(today - dt.timedelta(days=1))
     fresh = [g for g in games if g["played"][:10] >= yesterday]
     payload = {
         "today": str(today),
-        "findings": measured,
+        "findings": measured | {"progress": {k: v for k, v in measured["progress"].items() if k != "ratings"}},
         "current_focus": focus,
         "choose_new_focus": new_week,
         "recent_lessons": state.get("lessons", [])[-7:],
@@ -627,21 +747,24 @@ def bite(force=False, show=True, sync_errors=()):
     for d in drills:
         shown.setdefault(d["key"], []).append(str(today))
     BITES.mkdir(parents=True, exist_ok=True)
-    page.write_text(render(today, measured, coach, focus, drills, notes))
+    data = day_data(today, measured, coach, focus, drills, notes)
+    data["audio"] = record_voice(BITES / "audio" / str(today), voice_script(data))
+    page.write_text(as_script("day", data))
+    publish()
     save(STATE, state)
-    print(page)
+    print(BITES / "index.html")
     if show and sys.platform == "darwin":
         headline = coach["headline"] if coach else "Your exercises are ready"
         script = "on run argv\ndisplay notification (item 1 of argv) with title \"Chess bite\"\nend run"
         subprocess.run(["/usr/bin/osascript", "-e", script, headline])
-        subprocess.run(["/usr/bin/open", str(page)])
+        subprocess.run(["/usr/bin/open", str(BITES / "index.html")])
 
 
 def tell(fen, line):
     """Spell out a line move by move, so the coach never has to work out captures itself."""
     board, moves = chess.Board(fen), []
     side, start = board.turn, material(board, board.turn)
-    for san in re.sub(r"\d+\.+", "", line).split():
+    for san in line_sans(line):
         move = board.parse_san(san)
         taken = chess.PAWN if board.is_en_passant(move) else board.piece_type_at(move.to_square)
         text = f"{'you' if board.turn == side else 'opponent'}: {san}"
@@ -687,29 +810,114 @@ def piece_list(fen):
     }
 
 
-def render(today, measured, coach, focus, drills, notes):
-    import chess.svg
+def frames(fen, sans):
+    """Every position along a line, for stepping through it on the page."""
+    board, steps = chess.Board(fen), []
+    for san in sans:
+        move = board.push_san(san)
+        steps.append({"san": san, "move": move.uci(), "board": board.board_fen()})
+    return steps
 
+
+def line_sans(line):
+    return re.sub(r"\d+\.+", "", line).split()
+
+
+def day_data(today, measured, coach, focus, drills, notes):
     cards = []
     for i, d in enumerate(drills):
         board = chess.Board(d["fen"])
         note = coach["drill_notes"][i] if coach and i < len(coach["drill_notes"]) else {}
         cards.append({
-            "svg": chess.svg.board(board, orientation=board.turn, size=390),
-            "white": board.turn, "best": d["best_uci"], "bestSan": d["best"], "line": d["best_line"],
-            "played": d["played"], "punished": d.get("punished_by", ""), "before": d["before"], "after": d["after"],
+            "board": board.board_fen(), "white": board.turn, "legal": [m.uci() for m in board.legal_moves],
+            "best": d["best_uci"], "bestSan": d["best"], "bestLine": frames(d["fen"], line_sans(d["best_line"])),
+            "played": d["played"],
+            "playedLine": frames(d["fen"], [d["played"], *line_sans(d.get("punished_by", ""))]),
+            "before": d["before"], "after": d["after"],
             "url": d["game"]["url"] + ("" if d["game"]["id"].startswith("chesscom") else f"#{d['ply']}"),
-            "date": d["game"]["played"][:10], "opening": d["game"]["opening"], "hint": note.get("hint", ""),
-            "why": note.get("why", ""), "move": d["ply"] // 2 + 1,
+            "date": d["game"]["played"][:10], "opening": d["game"]["opening"], "phase": d["phase"],
+            "hint": note.get("hint", ""), "why": note.get("why", ""), "move": d["ply"] // 2 + 1,
         })
-    data = {
-        "date": f"{today:%A %d %B}", "coach": coach, "focus": focus, "notes": notes, "drills": cards,
+    return {
+        "date": str(today), "coach": coach, "focus": focus, "notes": notes, "drills": cards,
         "stats": {"games": measured["games"], "from": measured["from"], "phases": measured["phases"],
                   "winning": measured["winning_positions"], "openings": measured["openings_worst_first"],
                   "ratings": measured["ratings"]},
+        "strengths": measured["strengths"], "weaknesses": measured["weaknesses"], "progress": measured["progress"],
     }
-    # "<" is escaped so no text in the data can close the script tag.
-    return (HERE / "page.html").read_text().replace("__DATA__", json.dumps(data).replace("<", "\\u003c"))
+
+
+SAN = re.compile(r"\b(?:\d+\.+ ?)?(O-O-O|O-O|(?:([KQRBN])([a-h]?[1-8]?)|([a-h])(?=x))?(x?)([a-h])([1-8])(?:=([QRBN]))?)([+#]?)(?!\w)")
+SPOKEN = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight"}
+
+
+def spoken(text):
+    """Chess notation as a person would say it: Nxe5+ becomes "knight takes E 5, check"."""
+
+    def say(match):
+        whole, piece, origin, pawn, takes, file, rank, promoted, sign = match.groups()
+        if whole.startswith("O"):
+            words = ["castles queenside" if whole == "O-O-O" else "castles kingside"]
+        else:
+            words = [SPOKEN[piece] if piece else "", " ".join(origin or "").upper(), (pawn or "").upper(),
+                     "takes" if takes else "to" if piece else "", f"{file.upper()} {rank}",
+                     f"promotes to a {SPOKEN[promoted]}" if promoted else ""]
+        return " ".join(filter(None, words)) + {"+": ", check", "#": ", checkmate"}.get(sign, "")
+
+    return SAN.sub(say, text)
+
+
+def voice_script(data):
+    """The words for each stop of the guided tour."""
+    coach = data["coach"]
+    if not coach:
+        return {}
+    listing = lambda rows: ". ".join(row["title"] for row in rows)
+    clips = {"lesson": f"{coach['headline']}. {coach['lesson']} In your next game: {coach['do_today']}"}
+    for i, drill in enumerate(data["drills"], 1):
+        side = "White" if drill["white"] else "Black"
+        clips[f"ask-{i}"] = f"Exercise {i}. {side} to move. You missed this one. Find the best move."
+        clips[f"why-{i}"] = f"The move is {drill['bestSan']}. {drill['why']}"
+    clips["progress"] = " ".join(filter(None, [
+        coach["cheer"],
+        data["strengths"] and f"Your top strengths: {listing(data['strengths'])}.",
+        data["weaknesses"] and f"What to work on: {listing(data['weaknesses'])}.",
+    ]))
+    clips["week"] = f"Your focus this week: {data['focus']['theme']}. {data['focus']['why']}"
+    clips["done"] = "That is today's page. Go and play a good game."
+    return {name: spoken(text) for name, text in clips.items()}
+
+
+def record_voice(folder, clips):
+    """Names of the clips that were recorded. The page works without them."""
+    if not clips:
+        return []
+    run = subprocess.run(["uv", "run", "--quiet", "--script", str(HERE / "voice.py"), str(folder)],
+                         input=json.dumps(clips), capture_output=True, text=True)
+    if run.returncode:
+        print(f"no voice today: {run.stderr[-300:]}", file=sys.stderr)
+        return []
+    return list(clips)
+
+
+def as_script(function, value):
+    # Scripts, not JSON: a page opened from disk may load the first but not the second.
+    return f"{function}({json.dumps(value)})\n"
+
+
+def publish():
+    """Refresh index.html and the list of days. Old days get the current design too."""
+    import chess.svg
+
+    days = []
+    for path in sorted(BITES.glob("????-??-??.js"), reverse=True):
+        data = json.loads(path.read_text().removeprefix("day(").rstrip().removesuffix(")"))
+        days.append({"date": data["date"], "title": data["coach"]["headline"] if data["coach"] else "Exercises",
+                     "drills": len(data["drills"])})
+    (BITES / "days.js").write_text(as_script("days", days))
+    pieces = {letter: chess.svg.piece(chess.Piece.from_symbol(letter)) for letter in "KQRBNPkqrbnp"}
+    template = (HERE / "page.html").read_text()
+    (BITES / "index.html").write_text(template.replace("__PIECES__", json.dumps(pieces).replace("<", "\\u003c")))
 
 
 def main():
@@ -720,6 +928,7 @@ def main():
         setup.add_argument(f"--{source}")
     commands.add_parser("sync")
     commands.add_parser("findings")
+    commands.add_parser("publish", help="apply a changed page.html to every day")
     for name in ("bite", "daily"):
         command = commands.add_parser(name)
         command.add_argument("--force", action="store_true", help="rebuild today's page")
@@ -734,6 +943,8 @@ def main():
         sys.exit(1 if sync() else 0)
     elif args.command == "findings":
         print(json.dumps(findings(all_games()), indent=1))
+    elif args.command == "publish":
+        publish()
     else:
         errors = sync() if args.command == "daily" else ()
         bite(args.force, not args.no_open, errors)

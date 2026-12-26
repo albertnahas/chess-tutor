@@ -14,15 +14,17 @@ Run it with `uv run --quiet --script <this folder>/tutor.py <command>`:
 | `setup --lichess NAME --chesscom NAME` | Connects one or both accounts. Public games need no login. |
 | `sync` | Fetches new games and analyses them. The first run covers 150 games and takes a while: run it in the background. |
 | `findings` | Prints the measured patterns over the last 100 games as JSON. |
-| `bite` | Builds and opens today's page. `--force` rebuilds it. |
+| `bite` | Builds and opens today's page, with voice when Kokoro is installed. `--force` rebuilds it. |
+| `publish` | Applies a changed `page.html` to every day, without calling Claude. |
 | `daily` | `sync` then `bite`. This is what the scheduler runs. |
 
-Data lives in `~/.local/share/chess-tutor`: `games/<id>.json` per analysed game, `bites/<date>.html` per day, `state.json` with the weekly focus and which exercises were shown.
+Data lives in `~/.local/share/chess-tutor`: `games/<id>.json` per analysed game, `bites/index.html` (always the newest page, with all past days in its menu), `bites/<date>.js` per day, `state.json` with the weekly focus and which exercises were shown.
 
 ## Answering questions
 
 - **"What should I work on?"** Run `sync`, then `findings`. Follow the claim rules in [coach.md](coach.md): compare with `opponents`, give the count behind every pattern, call anything under 8 games a hint. Name one priority, not a list.
 - **"Review my last game."** Run `sync`, then read the newest file in `games/` (sort by `played`). Walk through the `errors` with `loss` of 10 or more, in order: what was played, `best_line`, `punished_by`, and what to watch for next time.
+- **"What am I good at?"** The newest `bites/<date>.js` holds `strengths`, `weaknesses` and `progress`, already compared with the opponents.
 - **An opening question.** Use `openings_worst_first` and `repeated_errors` first; they show where the player actually goes wrong.
 
 Only finished games are ever fetched. Never help with a game in progress: that is cheating on both sites.

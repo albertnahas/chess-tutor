@@ -79,6 +79,53 @@ def test_tell_counts_a_sacrifice_as_a_sacrifice():
     assert told["your_material_change_in_pawns"] == -3
 
 
+def test_frames_follow_the_line():
+    steps = tutor.frames(chess.STARTING_FEN, tutor.line_sans("1. e4 e5 2. Nf3"))
+    assert [s["move"] for s in steps] == ["e2e4", "e7e5", "g1f3"]
+    assert steps[-1]["board"] == "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"
+
+
+def test_publish_lists_days_newest_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(tutor, "BITES", tmp_path)
+    for date, coach in (("2026-12-01", {"headline": "Look (twice)"}), ("2026-12-02", None)):
+        (tmp_path / f"{date}.js").write_text(tutor.as_script("day", {"date": date, "coach": coach, "drills": []}))
+    tutor.publish()
+    days = (tmp_path / "days.js").read_text()
+    assert days.index("2026-12-02") < days.index("Look (twice)")
+    assert "__PIECES__" not in (tmp_path / "index.html").read_text()
+
+
+@pytest.mark.parametrize("written, said", [
+    ("13. Ng6+ was hasty.", "knight to G 6, check was hasty."),
+    ("Nfxe5 fxe5 wins", "knight F takes E 5 F takes E 5 wins"),
+    ("play O-O-O, then e8=Q#", "play castles queenside, then E 8 promotes to a queen, checkmate"),
+    ("7.8 per 100 moves in 20 games", "7.8 per 100 moves in 20 games"),
+])
+def test_spoken_notation(written, said):
+    assert tutor.spoken(written) == said
+
+
+def fake_game(i, my_loss, their_loss, score, rating):
+    moves = [[side, "endgame", 50, loss, 5, 0.5] for _ in range(20) for side, loss in ((True, my_loss), (False, their_loss))]
+    return {"id": f"lichess-{i}", "speed": "rapid", "color": "white", "family": "X", "score": score, "rating": rating,
+            "opponent_rating": 1500, "best": 60, "worst": 40, "after_opening": 50, "played": "2026-12-01T10", "moves": moves}
+
+
+def test_strengths_and_weaknesses_are_relative_to_opponents():
+    better, worse = [fake_game(i, 0, 20, 1, 1500) for i in range(9)], [fake_game(i, 20, 0, 0, 1500) for i in range(9)]
+    assert [r["title"] for r in tutor.strengths_and_weaknesses(better)[0]] == ["Endgame"]
+    assert [r["title"] for r in tutor.strengths_and_weaknesses(worse)[1]][:1] == ["Endgame"]
+    assert tutor.strengths_and_weaknesses([fake_game(i, 0, 0, 1, 1500) for i in range(9)]) == ([], [])
+
+
+def test_progress_only_celebrates_what_happened():
+    losing = [fake_game(i, 20, 0, 0, 1500 + i) for i in range(40)]
+    down = tutor.progress(losing)
+    assert down["wins"] == [] and down["next_goal"] == {"rating": 1539, "points_away": 39, "is_personal_best": True}
+    rising = [fake_game(i, 0 if i < 20 else 20, 0, 1, 1600 - i) for i in range(40)]
+    assert [w["title"] for w in tutor.progress(rising)["wins"]] == ["A new high", "Up 20 points", "40 wins in a row", "A cleaner endgame"]
+
+
 def drill(game, ply, **extra):
     return {"ply": ply, "phase": "endgame", "kind": "positional", "loss": 20, "drill": True, **extra}
 

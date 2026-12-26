@@ -5,124 +5,745 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chess bite</title>
 <style>
-:root { color-scheme: light dark; --bg: light-dark(#f6f4ef, #1c1a17); --card: light-dark(#fff, #272420);
-  --ink: light-dark(#26231e, #ece7dd); --soft: light-dark(#6d675c, #a59d8f); --line: light-dark(#e3ddd0, #3b3730);
-  --good: light-dark(#3f7a2a, #8fc46f); --bad: light-dark(#b0402f, #e88a78); }
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eaefec, #101613);
+  --card: light-dark(#ffffff, #19211d);
+  --sunk: light-dark(#f1f5f2, #222c27);
+  --ink: light-dark(#14201a, #e8efeb);
+  --soft: light-dark(#4b5b52, #a3b3aa);
+  --line: light-dark(#cfd9d3, #34423b);
+  --accent: light-dark(#17694a, #5cc393);
+  --on-accent: light-dark(#ffffff, #0c1a13);
+  --wash: light-dark(#dcece4, #1d3329);
+  --other: light-dark(#8b9992, #75857c);
+  --bad: light-dark(#a8321f, #f29a87);
+  --board-light: #e4ebe4;
+  --board-dark: #7d9f8c;
+  --mark: #f0c04a;
+  --shadow: light-dark(0 1px 2px rgb(20 40 30 / .06), none), light-dark(0 6px 20px rgb(20 40 30 / .06), none);
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 ui-sans-serif, system-ui, sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
-h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 4px 0 16px; text-wrap: balance; }
-h2 { font-size: 20px; margin: 48px 0 14px; }
-p { margin: 0 0 12px; max-width: 65ch; }
-.soft { color: var(--soft); font-size: 15px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
-.drill { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 22px; }
-.drill svg { width: 100%; height: auto; display: block; cursor: pointer; touch-action: manipulation; }
-.drill h3 { margin: 0 0 8px; font-size: 18px; }
-button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
-  background: transparent; color: inherit; cursor: pointer; margin: 0 6px 10px 0; }
-button:hover { border-color: var(--soft); }
-.good { color: var(--good); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 18px/1.6 ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.15; text-wrap: balance; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: clamp(34px, 5.4vw, 56px); max-width: 16ch; }
+h2 { font-size: clamp(26px, 3.4vw, 34px); }
+h3 { font-size: 22px; }
+p { margin: 0; text-wrap: pretty; max-width: 62ch; }
+a { color: inherit; text-underline-offset: 3px; }
+[hidden] { display: none !important; }
+.soft { color: var(--soft); font-size: 16px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.skip { position: absolute; left: 16px; top: -60px; z-index: 5; background: var(--card); padding: 10px 16px; border-radius: 8px; }
+.skip:focus { top: 12px; }
+.bar { position: sticky; top: 0; z-index: 4; background: var(--page); border-bottom: 1px solid var(--line); }
+.bar > div { max-width: 1120px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; gap: 8px 24px; justify-content: space-between; }
+.bar nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.bar nav a { text-decoration: none; padding: 9px 14px; border-radius: 8px; font-size: 16px; color: var(--soft); white-space: nowrap; }
+.bar nav a:hover { color: var(--ink); }
+.bar nav a[aria-current] { background: var(--wash); color: var(--ink); font-weight: 600; }
+.days { display: flex; align-items: center; gap: 4px; }
+select { font: inherit; font-size: 16px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 42px; max-width: 240px; }
+
+button { font: inherit; font-size: 16px; color: inherit; cursor: pointer; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 8px 18px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--card); text-decoration: none; font-size: 16px;
+  transition: scale .12s, border-color .12s; }
+.button:hover { border-color: var(--soft); }
+.button:active { scale: .96; }
+.button:disabled { opacity: .4; cursor: default; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 0 24px 140px; }
+section { margin-top: 72px; }
+section > h2 { margin-bottom: 8px; }
+.card { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 28px; }
+#lesson { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px 56px; align-items: start; margin-top: 48px; }
+#lesson h1 { grid-column: 1 / -1; }
+#lesson .text { display: grid; gap: 16px; font-size: 20px; }
+.today { background: var(--wash); border-radius: 18px; padding: 24px; display: grid; gap: 10px; }
+.today strong { font: 600 22px/1.2 var(--serif); }
+.notice { grid-column: 1 / -1; color: var(--bad); }
+
+.steps { display: flex; gap: 8px; margin: 20px 0 16px; flex-wrap: wrap; }
+.steps button { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px; min-height: 44px; }
+.steps button[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.steps .done::after { content: " ✓"; color: var(--accent); font-weight: 700; }
+.drill { display: grid; grid-template-columns: minmax(0, min(540px, 100vh - var(--around, 210px))) minmax(0, 1fr); gap: 36px; align-items: start; }
+.panel { display: grid; gap: 16px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.say { min-height: 29px; font-weight: 600; }
+.say.good { color: var(--accent); } .say.bad { color: var(--bad); }
+.answer { display: grid; gap: 16px; border-top: 1px solid var(--line); padding-top: 18px; }
+
+.board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; border-radius: 10px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.board > div { display: contents; }
+.square { position: relative; padding: 0; border: 0; border-radius: 0; background: var(--board-light); min-width: 0; min-height: 0; color: #33463b; }
+.square.dark { background: var(--board-dark); color: #13221a; }
+.square svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.square.own { touch-action: none; }
+.square.last { box-shadow: inset 0 0 0 100px rgb(240 192 74 / .45); }
+.square.from { box-shadow: inset 0 0 0 100px rgb(240 192 74 / .75); }
+.square:focus-visible { outline: 4px solid #0b4fd1; outline-offset: -4px; z-index: 1; }
+.square.target::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: rgb(15 45 30 / .45); }
+.square.target.full::after { inset: 5%; background: none; border: 5px solid rgb(15 45 30 / .45); }
+.square[data-rank]::before { content: attr(data-rank); position: absolute; left: 5px; top: 2px; font: 600 13px/1.2 system-ui; z-index: 1; }
+.square .file { position: absolute; right: 5px; bottom: 2px; font: 600 13px/1.2 system-ui; z-index: 1; }
+.dragging { position: relative; z-index: 3; }
+
+.tabs { display: inline-flex; background: var(--sunk); padding: 4px; border-radius: 12px; justify-self: start; flex-wrap: wrap; }
+.tabs button { border: 0; background: none; border-radius: 8px; padding: 6px 14px; min-height: 42px; color: var(--soft); }
+.tabs button[aria-pressed=true] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
+.moves { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.moves button { border: 0; background: none; border-radius: 6px; padding: 4px 9px; min-height: 40px; min-width: 40px; }
+.moves button:hover { background: var(--sunk); }
+.moves button[aria-current] { background: var(--wash); font-weight: 600; }
+
+#week .card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px 48px; margin-top: 20px; }
+#week h3 { font-size: 30px; margin-bottom: 12px; text-transform: capitalize; }
+.plan { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.plan label { display: grid; grid-template-columns: 24px 1fr; gap: 14px; padding: 10px; border-radius: 10px; cursor: pointer; }
+.plan label:hover { background: var(--sunk); }
+.plan input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--accent); }
+.plan :checked + span { color: var(--soft); text-decoration: line-through; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 20px 0 16px; }
+.fact b { display: block; font: 600 40px/1.1 var(--serif); font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.numbers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+.score { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.score b { font-weight: 650; }
+.level { flex: 1 1 260px; max-width: 420px; display: grid; gap: 6px; }
+.level progress { width: 100%; height: 10px; appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: var(--line); }
+.level progress::-webkit-progress-bar { background: var(--line); }
+.level progress::-webkit-progress-value { background: var(--accent); }
+.level progress::-moz-progress-bar { background: var(--accent); }
+.finish { text-align: center; display: grid; gap: 18px; justify-items: center; padding: 48px 28px; }
+.finish h3 { font-size: clamp(30px, 4vw, 42px); }
+
+.cheer { font: 400 clamp(21px, 2.4vw, 26px)/1.4 var(--serif); max-width: 48ch; margin: 14px 0 22px; }
+.wins { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.win { background: var(--wash); border-radius: 18px; padding: 22px 24px; }
+.win h3 { margin-bottom: 6px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.split ol { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 18px; }
+.split li strong { display: block; }
+.chart { position: relative; margin-top: 18px; }
+.chart svg { display: block; width: 100%; height: 200px; overflow: visible; }
+.chart output { position: absolute; top: -6px; transform: translateX(-50%); background: var(--ink); color: var(--card); border-radius: 8px; padding: 4px 10px; font-size: 15px; white-space: nowrap; pointer-events: none; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.badges li { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.badges li.earned { background: var(--wash); border-color: var(--accent); }
+.badges strong { display: block; }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
+
+.tour { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 6px; padding: 8px;
+  background: var(--ink); color: var(--page); border-radius: 16px; box-shadow: 0 12px 36px rgb(0 0 0 / .32); max-width: calc(100vw - 24px); }
+.tour button { background: none; border: 0; min-width: 44px; min-height: 44px; border-radius: 10px; padding: 0 12px; white-space: nowrap; }
+.tour button:hover { background: rgb(128 150 138 / .3); }
+.tour button:focus-visible { outline-color: var(--page); outline-offset: -3px; }
+.tour p { padding: 0 8px; font-size: 16px; min-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour .primary { background: var(--accent); color: var(--on-accent); }
+.touring { --around: 310px; }
+.reading { outline: 2px solid var(--accent); outline-offset: 14px; border-radius: 8px; }
+.numbers h3 { margin-bottom: 6px; }
+.phases { display: grid; gap: 26px; margin: 22px 0 0; }
+.phase { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 24px; align-items: center; }
+.phase strong { text-transform: capitalize; display: block; }
+.pair { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 16px; }
+.track { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.fill { height: 14px; border-radius: 0 4px 4px 0; background: var(--other); }
+.me { background: var(--accent); }
 .scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; }
-th, td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); }
-th { color: var(--soft); font-weight: 500; }
-a { color: inherit; }
-@media (max-width: 680px) { .drill { grid-template-columns: 1fr; } }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 17px; }
+th, td { text-align: left; padding: 12px 20px 12px 0; border-top: 1px solid var(--line); font-weight: 400; }
+thead th { color: var(--soft); font-size: 15px; border: 0; padding-bottom: 6px; }
+tbody th { min-width: 190px; }
+caption { text-align: left; font: 600 19px/1.3 var(--serif); padding: 20px 0 6px; }
+.chance { display: grid; grid-template-columns: minmax(110px, 240px) 44px; gap: 12px; align-items: center; }
+.meter { position: relative; height: 14px; background: var(--sunk); border-radius: 0 4px 4px 0; }
+.meter .fill { background: var(--accent); }
+.meter::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+
+@media (max-width: 820px) {
+  .bar > div { flex-direction: column; align-items: stretch; padding: 8px 16px; }
+  .days { justify-content: space-between; } .days select { flex: 1; min-width: 0; max-width: none; }
+  html { scroll-padding-top: 132px; }
+  main { padding: 0 16px 72px; }
+  #lesson, .drill, #week .card, .phase, .split { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 18px; } .drill { gap: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 </style>
 </head>
 <body>
-<main id="app"></main>
-<script type="application/json" id="data">__DATA__</script>
+<a class="skip" href="#exercises">Skip to exercises</a>
+<header class="bar"><div>
+  <nav aria-label="On this page">
+    <a href="#lesson">Lesson</a><a href="#exercises">Exercises</a><a href="#progress">Progress</a><a href="#week">This week</a><a href="#numbers">Numbers</a>
+  </nav>
+  <div class="days">
+    <button class="button" id="older" aria-label="Previous page">←</button>
+    <label class="visually-hidden" for="day">Day</label><select id="day"></select>
+    <button class="button" id="newer" aria-label="Next page">→</button>
+  </div>
+</div></header>
+<main id="main"></main>
+<div class="tour" role="region" aria-label="Guided tour" hidden>
+  <button id="tour-back" aria-label="Previous stop">←</button>
+  <button id="tour-play" class="primary">Pause</button>
+  <p id="tour-label" role="status"></p>
+  <button id="tour-next" aria-label="Next stop">→</button>
+  <button id="tour-speed" aria-label="Speed"></button>
+  <button id="tour-stop">Stop</button>
+</div>
+<script type="application/json" id="pieces">__PIECES__</script>
 <script>
-const data = JSON.parse(document.getElementById('data').textContent)
-const app = document.getElementById('app')
-const el = (tag, text, cls) => {
+const PIECES = JSON.parse(document.getElementById('pieces').textContent)
+const NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
+const main = document.getElementById('main'), picker = document.getElementById('day')
+const older = document.getElementById('older'), newer = document.getElementById('newer')
+
+const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag)
-  if (text !== undefined) node.textContent = text
-  if (cls) node.className = cls
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'on') Object.entries(value).forEach(([type, handler]) => node.addEventListener(type, handler))
+    else if (key in node) node[key] = value
+    else node.setAttribute(key, value)
+  }
+  node.append(...children)
   return node
 }
-const add = (parent, ...nodes) => { parent.append(...nodes); return parent }
+const mark = (node, name, on) => on ? node.setAttribute(name, 'true') : node.removeAttribute(name)
+const nice = (date, options) => new Date(`${date}T12:00`).toLocaleDateString('en-GB', options)
+const describe = letter => `${letter === letter.toUpperCase() ? 'white' : 'black'} ${NAMES[letter.toLowerCase()]}`
 
-add(app, el('div', data.date, 'soft'), el('h1', data.coach?.headline ?? 'Exercises from your own games'))
-data.notes.forEach(note => add(app, el('p', note, 'bad')))
-if (data.coach) add(app, el('p', data.coach.lesson), el('p', data.coach.evidence, 'soft'),
-  add(el('div', undefined, 'card'), el('strong', 'Today: '), data.coach.do_today))
-
-if (data.drills.length) add(app, el('h2', 'Find the better move'),
-  el('p', 'These are positions you got wrong. Click a piece, then the square it should go to.', 'soft'))
-
-data.drills.forEach(drill => {
-  const card = el('div', undefined, 'card drill'), boardBox = el('div'), side = el('div')
-  boardBox.innerHTML = drill.svg
-  const svg = boardBox.querySelector('svg'), feedback = el('p'), answer = el('div')
-  feedback.setAttribute('role', 'status')
-  answer.hidden = true
-  add(answer,
-    add(el('p'), el('span', drill.bestSan, 'good'), `  ${drill.line}`),
-    add(el('p'), 'You played ', el('span', drill.played, 'bad'),
-      `: your winning chances went from ${drill.before}% to ${drill.after}%.` + (drill.punished ? ` It runs into ${drill.punished}` : '')),
-    el('p', drill.why))
-  const reveal = () => { answer.hidden = false }
-  const hint = el('button', 'Hint'), show = el('button', 'Show answer'), link = el('a', 'Open the game')
-  hint.onclick = () => { feedback.className = ''; feedback.textContent = drill.hint }
-  show.onclick = reveal
-  link.href = drill.url
-  link.target = '_blank'
-  const buttons = add(el('div'), ...(drill.hint ? [hint, show] : [show]))
-  add(side, el('h3', `${drill.white ? 'White' : 'Black'} to move`),
-    el('p', `Move ${drill.move}, ${drill.opening}, ${drill.date}`, 'soft'), buttons, feedback, answer,
-    add(el('p', undefined, 'soft'), link))
-
-  let from = null
-  const mark = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-  Object.entries({ width: 45, height: 45, fill: 'none', stroke: '#e0862b', 'stroke-width': 4, 'pointer-events': 'none' })
-    .forEach(([key, value]) => mark.setAttribute(key, value))
-  svg.addEventListener('click', event => {
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse())
-    const column = Math.floor((point.x - 15) / 45), row = Math.floor((point.y - 15) / 45)
-    if (column < 0 || column > 7 || row < 0 || row > 7) return
-    const square = 'abcdefgh'[drill.white ? column : 7 - column] + (drill.white ? 8 - row : row + 1)
-    if (!from) {
-      from = square
-      mark.setAttribute('x', 15 + column * 45)
-      mark.setAttribute('y', 15 + row * 45)
-      svg.append(mark)
-      return
+const parseBoard = text => {
+  const squares = {}
+  text.split('/').forEach((row, index) => {
+    let file = 0
+    for (const char of row) {
+      if (/\d/.test(char)) file += +char
+      else squares['abcdefgh'[file++] + (8 - index)] = char
     }
-    mark.remove()
-    if (from !== square) {
-      const right = from + square === drill.best.slice(0, 4)
-      feedback.className = right ? 'good' : 'bad'
-      feedback.textContent = right ? 'Yes, that is it.' : 'Not that one. Try again.'
-      if (right) reveal()
-    }
-    from = null
   })
-  add(app, add(card, boardBox, side))
+  return squares
+}
+
+/* A board of 64 buttons: click, drag, or arrow keys and Enter. */
+function makeBoard(whiteBelow, onMove) {
+  const files = whiteBelow ? 'abcdefgh' : 'hgfedcba', ranks = whiteBelow ? '87654321' : '12345678'
+  const root = el('div', { className: 'board', role: 'grid', 'aria-label': 'Chess board. Use the arrow keys to move around and Enter to pick a piece and a square.' })
+  const squares = {}
+  let position = {}, legal = [], from = null, press = null, swallowClick = false
+
+  ;[...ranks].forEach((rank, y) => {
+    const row = el('div', { role: 'row' })
+    ;[...files].forEach((file, x) => {
+      const name = file + rank
+      const square = el('button', { type: 'button', role: 'gridcell', tabIndex: x + y ? -1 : 0,
+        className: `square ${('abcdefgh'.indexOf(file) + +rank) % 2 ? 'dark' : ''}` })
+      square.dataset.name = name
+      if (!x) square.dataset.rank = rank
+      squares[name] = square
+      row.append(square)
+    })
+    root.append(row)
+  })
+
+  const paint = () => Object.entries(squares).forEach(([name, node]) => {
+    const target = from && legal.some(move => move.startsWith(from + name))
+    node.classList.toggle('from', name === from)
+    node.classList.toggle('target', !!target)
+    node.classList.toggle('full', !!position[name])
+    node.classList.toggle('own', legal.some(move => move.startsWith(name)))
+    node.setAttribute('aria-label', name + (position[name] ? `, ${describe(position[name])}` : '')
+      + (name === from ? ', picked' : target ? ', can move here' : ''))
+  })
+  const pick = name => {
+    const previous = from
+    from = null
+    if (previous && legal.some(move => move.startsWith(previous + name))) onMove(previous + name)
+    else if (name !== previous && legal.some(move => move.startsWith(name))) from = name
+    paint()
+  }
+  const show = (text, moves = [], last = '') => {
+    position = parseBoard(text)
+    legal = moves
+    from = null
+    Object.entries(squares).forEach(([name, node]) => {
+      node.innerHTML = PIECES[position[name]] ?? ''
+      if (name[1] === ranks[7]) node.append(el('span', { className: 'file', textContent: name[0] }))
+      node.classList.toggle('last', !!last && (last.startsWith(name) || last.slice(2, 4) === name))
+    })
+    paint()
+  }
+
+  root.addEventListener('click', event => {
+    if (swallowClick) { swallowClick = false; return }
+    const square = event.target.closest('.square')
+    if (square) pick(square.dataset.name)
+  })
+  root.addEventListener('keydown', event => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
+    const name = event.target.dataset?.name
+    if (!step || !name) return
+    event.preventDefault()
+    const next = (files[files.indexOf(name[0]) + step[0]] ?? '') + (ranks[ranks.indexOf(name[1]) + step[1]] ?? '')
+    if (!squares[next]) return
+    squares[name].tabIndex = -1
+    squares[next].tabIndex = 0
+    squares[next].focus()
+  })
+  root.addEventListener('pointerdown', event => {
+    swallowClick = false
+    const square = event.target.closest('.square.own')
+    if (square) press = { square, x: event.clientX, y: event.clientY, id: event.pointerId, moved: false }
+  })
+  root.addEventListener('pointermove', event => {
+    if (!press || event.pointerId !== press.id) return
+    const dx = event.clientX - press.x, dy = event.clientY - press.y
+    if (!press.moved && Math.hypot(dx, dy) < 6) return
+    if (!press.moved) {
+      press.moved = true
+      root.setPointerCapture(press.id)
+      from = press.square.dataset.name
+      paint()
+      press.piece = press.square.querySelector('svg')
+      press.piece.classList.add('dragging')
+    }
+    press.piece.style.transform = `translate(${dx}px, ${dy}px)`
+  })
+  const drop = event => {
+    if (!press || event.pointerId !== press.id) return
+    const { moved, piece } = press
+    press = null
+    if (!moved) return
+    piece.classList.remove('dragging')
+    piece.style.transform = ''
+    swallowClick = event.type === 'pointerup'
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.square')
+    if (event.type === 'pointerup' && target && root.contains(target)) pick(target.dataset.name)
+    else { from = null; paint() }
+  }
+  root.addEventListener('pointerup', drop)
+  root.addEventListener('pointercancel', drop)
+  return { root, show }
+}
+
+function makeDrill(drill, doneBefore, onDone, onNext) {
+  let hinted = false, misses = 0
+  const side = drill.white ? 'White' : 'Black'
+  const say = el('p', { className: 'say', role: 'status' })
+  const tell = (text, tone = '') => { say.textContent = text; say.className = `say ${tone}` }
+  const hintButton = el('button', { className: 'button', textContent: 'Hint', on: { click: () => { hinted = true; tell(drill.hint) } } })
+  const showButton = el('button', { className: 'button', textContent: 'Show answer', on: { click: () => { tell(`The best move is ${drill.bestSan}.`); finish(0) } } })
+  const again = el('button', { className: 'button', textContent: 'Try again', on: { click: () => start() } })
+  const nextButton = el('button', { className: 'button primary', on: { click: onNext.go }, textContent: onNext.label })
+  const answer = el('div', { className: 'answer' })
+  const board = makeBoard(drill.white, move => {
+    if (move !== drill.best.slice(0, 4)) { misses++; return tell('Legal, but there is something better. Try again.', 'bad') }
+    const points = !hinted && !misses ? 10 : misses < 2 ? 6 : 3
+    tell(`Yes, ${drill.bestSan} is the move.${doneBefore ? '' : ` ${points} points.`}`, 'good')
+    finish(points)
+  })
+
+  let line = 'bestLine', at = 1
+  const tabs = el('div', { className: 'tabs', role: 'group', 'aria-label': 'Line to look at' })
+  const moves = el('ol', { className: 'moves' })
+  const back = el('button', { className: 'button', textContent: '←', 'aria-label': 'One move back', on: { click: () => go(at - 1) } })
+  const next = el('button', { className: 'button', textContent: '→', 'aria-label': 'One move forward', on: { click: () => go(at + 1) } })
+  const go = (step, chosen = line) => {
+    line = chosen
+    at = step
+    const list = drill[line], current = list[at - 1]
+    board.show(current?.board ?? drill.board, [], current?.move)
+    back.disabled = at === 0
+    next.disabled = at === list.length
+    tabs.replaceChildren(...[['bestLine', `Best: ${drill.bestSan}`], ['playedLine', `You played: ${drill.played}`]].map(([key, label]) =>
+      el('button', { textContent: label, 'aria-pressed': key === line, on: { click: () => { go(1, key); tabs.querySelector('[aria-pressed=true]').focus() } } })))
+    moves.replaceChildren(...list.map((move, index) => {
+      const button = el('button', { textContent: move.san, on: { click: () => { go(index + 1); moves.children[index].firstChild.focus() } } })
+      mark(button, 'aria-current', index === at - 1)
+      return el('li', {}, button)
+    }))
+  }
+  answer.append(el('p', { textContent: drill.why }),
+    el('p', { className: 'soft', textContent: `In the game, your winning chances went from ${drill.before}% to ${drill.after}%.` }),
+    tabs, el('div', { className: 'row' }, back, next, moves))
+  const finish = points => {
+    answer.hidden = again.hidden = nextButton.hidden = false
+    hintButton.hidden = showButton.hidden = true
+    go(1, 'bestLine')
+    onDone(points)
+  }
+  const start = () => {
+    answer.hidden = again.hidden = nextButton.hidden = true
+    hintButton.hidden = !drill.hint
+    showButton.hidden = false
+    tell('')
+    board.show(drill.board, drill.legal)
+  }
+  start()
+  if (doneBefore) tell('You have done this one. Try it again, or show the answer.', 'good')
+  const root = el('div', { className: 'card drill' }, board.root, el('div', { className: 'panel' },
+    el('div', {}, el('h3', { textContent: `${side} to move` }),
+      el('p', { className: 'soft', textContent: `${drill.opening}. Move ${drill.move}, ${nice(drill.date, { day: 'numeric', month: 'long' })}.` })),
+    el('div', { className: 'row' }, nextButton, hintButton, showButton, again,
+      el('a', { className: 'button', href: drill.url, target: '_blank', rel: 'noopener', textContent: 'Open the game' })), say, answer))
+  return { root, walk: step => go(Math.min(step, drill.bestLine.length), 'bestLine') }
+}
+
+/* Points and badges. Everything is worked out from one record per finished exercise. */
+const LEVELS = [['Pawn', 0], ['Knight', 50], ['Bishop', 150], ['Rook', 350], ['Queen', 700], ['King', 1200]]
+const recordKey = (date, index) => `chess-bite:done:${date}:${index}`
+const recordOf = (date, index) => JSON.parse(localStorage.getItem(recordKey(date, index)))
+function tally() {
+  const perDay = list.map(({ date, drills }) => [...Array(drills).keys()].map(index => recordOf(date, index)))
+  const records = perDay.flat().filter(Boolean)
+  const complete = perDay.map(day => day.length > 0 && day.every(Boolean))
+  // Today still counts as open, so an unfinished page does not end the streak.
+  const from = complete[0] ? 0 : 1, stop = complete.indexOf(false, from)
+  const points = records.reduce((sum, record) => sum + record.points, 0)
+  const level = LEVELS.findLastIndex(([, needed]) => points >= needed)
+  const streak = Math.max(0, (stop < 0 ? complete.length : stop) - from)
+  const badges = [
+    ['First find', 'Solve one exercise', records.filter(record => record.points).length, 1],
+    ['Clear eyes', 'A whole page right first time', perDay.filter(day => day.length > 1 && day.every(record => record?.points === 10)).length, 1],
+    ['Three in a row', 'Finish 3 pages in a row', streak, 3],
+    ['Full week', 'Finish 7 pages in a row', streak, 7],
+    ['Endgame hand', 'Solve 10 endgame exercises', records.filter(record => record.points && record.phase === 'endgame').length, 10],
+    ['Tactician', 'Solve 25 exercises first time', records.filter(record => record.points === 10).length, 25],
+    ['Regular', 'Finish 30 pages', complete.filter(Boolean).length, 30],
+  ].map(([name, how, have, need]) => {
+    const key = `chess-bite:badge:${name}`
+    // A badge stays earned after the streak behind it ends.
+    if (have >= need) localStorage.setItem(key, 'earned')
+    return { name, how, have: Math.min(have, need), need, earned: localStorage.getItem(key) === 'earned' }
+  })
+  return { points, level, streak, badges }
+}
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+function scoreboard() {
+  const { points, level, streak } = tally()
+  const [name, floor] = LEVELS[level], next = LEVELS[level + 1]
+  return el('div', { className: 'score' },
+    el('div', { className: 'level' },
+      el('span', {}, el('b', { textContent: name }), next ? `, ${plural(next[1] - points, 'point')} to ${next[0]}` : ', the top level'),
+      el('progress', { max: next ? next[1] - floor : 1, value: next ? points - floor : 1, 'aria-label': 'Progress to the next level' })),
+    el('span', {}, el('b', { textContent: points }), points === 1 ? ' point' : ' points'),
+    el('span', {}, el('b', { textContent: streak }), streak === 1 ? ' page in a row' : ' pages in a row'))
+}
+
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const canvas = el('canvas', { className: 'confetti', width: innerWidth, height: innerHeight }), pen = canvas.getContext('2d')
+  const bits = Array.from({ length: 130 }, () => ({ x: innerWidth / 2, y: innerHeight * .55, dx: (Math.random() - .5) * 20, dy: -Math.random() * 17 - 5,
+    size: 5 + Math.random() * 7, turn: Math.random() * 6, color: ['#f0c04a', '#5cc393', '#e4ebe4', '#17694a', '#e07a5f'][Math.floor(Math.random() * 5)] }))
+  const begin = performance.now()
+  const draw = now => {
+    pen.clearRect(0, 0, canvas.width, canvas.height)
+    for (const bit of bits) {
+      bit.x += bit.dx *= .985
+      bit.y += bit.dy += .42
+      pen.save()
+      pen.translate(bit.x, bit.y)
+      pen.rotate(bit.turn += .12)
+      pen.fillStyle = bit.color
+      pen.fillRect(-bit.size / 2, -bit.size / 4, bit.size, bit.size / 2)
+      pen.restore()
+    }
+    now - begin < 2600 ? requestAnimationFrame(draw) : canvas.remove()
+  }
+  document.body.append(canvas)
+  requestAnimationFrame(draw)
+}
+
+let exercise
+function exercises(data) {
+  const steps = el('div', { className: 'steps', role: 'group', 'aria-label': 'Choose an exercise' }), stage = el('div'), board = el('div')
+  const done = index => recordOf(data.date, index)
+  const earnedAtStart = new Set(tally().badges.filter(badge => badge.earned).map(badge => badge.name))
+  const refresh = () => {
+    board.replaceChildren(scoreboard())
+    ;[...steps.children].forEach((button, index) => {
+      mark(button, 'aria-current', index === exercise.index)
+      button.classList.toggle('done', !!done(index))
+      button.setAttribute('aria-label', `Exercise ${index + 1}${done(index) ? ', done' : ''}`)
+    })
+    document.getElementById('badges')?.replaceWith(badges())
+  }
+  const finish = () => {
+    if (!data.drills.every((_, index) => done(index))) return
+    const { streak, badges } = tally(), fresh = badges.filter(badge => badge.earned && !earnedAtStart.has(badge.name))
+    const points = data.drills.reduce((sum, _, index) => sum + (done(index)?.points ?? 0), 0)
+    const title = el('h3', { tabIndex: -1, textContent: `Page done: ${plural(points, 'point')}` })
+    exercise = { index: -1 }
+    stage.replaceChildren(el('div', { className: 'card finish' }, title,
+      el('p', { textContent: streak > 1 ? `That makes ${streak} pages in a row.` : 'Come back tomorrow to start a streak.' }),
+      ...fresh.map(badge => el('p', {}, 'New badge: ', el('strong', { textContent: badge.name }))),
+      el('a', { className: 'button primary', href: '#progress', textContent: 'See your progress' })))
+    refresh()
+    title.focus({ preventScroll: true })
+    confetti()
+  }
+  const open = index => {
+    const last = data.drills.every((_, other) => other === index || done(other))
+    const following = data.drills.findIndex((_, other) => other !== index && !done(other))
+    const onNext = { label: last ? 'Finish' : 'Next exercise', go: () => {
+      if (last) finish()
+      else open(following)
+      if (tour.on) tour.jump(last ? 'progress' : `ask-${following + 1}`)
+    } }
+    const { root, walk } = makeDrill(data.drills[index], done(index), points => {
+      if (!done(index)) localStorage.setItem(recordKey(data.date, index), JSON.stringify({ points, phase: data.drills[index].phase }))
+      refresh()
+      tour.solved(index)
+    }, onNext)
+    exercise = { index, open, walk, finish }
+    stage.replaceChildren(root)
+    refresh()
+  }
+  steps.append(...data.drills.map((_, index) => el('button', { textContent: `Exercise ${index + 1}`, on: { click: () => open(index) } })))
+  exercise = { open }
+  open(Math.max(0, data.drills.findIndex((_, index) => !done(index))))
+  return el('section', { id: 'exercises', tabIndex: -1 }, el('h2', { textContent: 'Find the better move' }),
+    el('p', { className: 'soft', textContent: 'Positions from your own games where you missed the best move. Click or drag a piece.' }), board, steps, stage)
+}
+
+function badges() {
+  return el('ul', { className: 'badges', id: 'badges' }, ...tally().badges.map(badge => el('li', { className: badge.earned ? 'earned' : '' },
+    el('strong', { textContent: badge.name }), el('span', { className: 'soft', textContent: badge.earned ? `Earned. ${badge.how}.` : `${badge.how}. ${badge.have} of ${badge.need}` }))))
+}
+
+function ratingChart(points) {
+  const values = points.map(point => point.rating), low = Math.min(...values), high = Math.max(...values)
+  const x = index => index / Math.max(1, points.length - 1) * 1000, y = value => 190 - (value - low) / Math.max(1, high - low) * 170
+  const NS = 'http://www.w3.org/2000/svg'
+  const shape = (name, attributes) => { const node = document.createElementNS(NS, name); Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value)); return node }
+  const svg = shape('svg', { viewBox: '0 0 1000 200', preserveAspectRatio: 'none', role: 'img',
+    'aria-label': `Rating over ${points.length} games: from ${values[0]} to ${values.at(-1)}, lowest ${low}, highest ${high}.` })
+  const guide = shape('line', { y1: 0, y2: 200, stroke: 'var(--soft)', 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' })
+  svg.append(shape('line', { x1: 0, x2: 1000, y1: 199, y2: 199, stroke: 'var(--line)', 'vector-effect': 'non-scaling-stroke' }), guide,
+    shape('polyline', { points: values.map((value, index) => `${x(index)},${y(value)}`).join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }))
+  const tip = el('output', { hidden: true }), chart = el('div', { className: 'chart' }, svg, tip)
+  chart.addEventListener('pointermove', event => {
+    const box = svg.getBoundingClientRect()
+    const index = Math.round(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * (points.length - 1))
+    tip.hidden = false
+    tip.textContent = `${points[index].rating}, ${nice(points[index].date, { day: 'numeric', month: 'short' })}`
+    tip.style.left = `${Math.min(92, Math.max(8, x(index) / 10))}%`
+    guide.setAttribute('x1', x(index))
+    guide.setAttribute('x2', x(index))
+    guide.setAttribute('visibility', 'visible')
+  })
+  chart.addEventListener('pointerleave', () => { tip.hidden = true; guide.setAttribute('visibility', 'hidden') })
+  return chart
+}
+
+function progress({ coach, strengths, weaknesses, progress: { wins, ratings, next_goal: goal } }) {
+  const column = (title, rows, empty) => el('div', { className: 'card' }, el('h3', { textContent: title }), rows.length
+    ? el('ol', {}, ...rows.map(row => el('li', {}, el('strong', { textContent: row.title }), el('span', { className: 'soft', textContent: row.detail }))))
+    : el('p', { className: 'soft', textContent: empty }))
+  const first = ratings[0].rating, last = ratings.at(-1).rating, highest = Math.max(...ratings.map(point => point.rating))
+  return el('section', { id: 'progress' }, el('h2', { textContent: 'Your progress' }),
+    ...(coach ? [el('p', { className: 'cheer', textContent: coach.cheer })] : []),
+    el('div', { className: 'wins' }, ...wins.map(win => el('div', { className: 'win' }, el('h3', { textContent: win.title }), el('p', { className: 'soft', textContent: win.detail }))),
+      el('div', { className: 'win' }, el('h3', { textContent: `${goal.points_away} points to go` }),
+        el('p', { className: 'soft', textContent: goal.is_personal_best ? `Your recent best is ${goal.rating}. That is the next target.` : `Next target: ${goal.rating}.` }))),
+    el('div', { className: 'split' }, column('Top strengths', strengths, 'Nothing stands out yet. You are level with your opponents.'),
+      column('Top weaknesses', weaknesses, 'Nothing stands out. You are level with your opponents.')),
+    el('div', { className: 'card', style: 'margin-bottom:16px' }, el('h3', { textContent: 'Your rating' }),
+      el('p', { className: 'soft', textContent: `Last ${ratings.length} games: started at ${first}, now ${last}, highest ${highest}.` }), ratingChart(ratings)),
+    el('div', { className: 'card' }, el('h3', { textContent: 'Badges' }), badges()))
+}
+
+/* The guided tour: reads each stop aloud, scrolls there, and waits while you solve. */
+const tour = {
+  on: false, stops: [], at: 0, waiting: false, timers: [], voice: new Audio(), folder: '',
+  speeds: [1, 1.25, 1.5], speed: +(localStorage.getItem('chess-bite:speed') ?? 1),
+  ui: Object.fromEntries(['back', 'play', 'label', 'next', 'speed', 'stop'].map(name => [name, document.getElementById(`tour-${name}`)])),
+  prepare(data) {
+    this.stop()
+    this.stops = data.audio
+    this.folder = `audio/${data.date}`
+  },
+  start() {
+    this.on = true
+    document.body.classList.add('touring')
+    document.querySelector('.tour').hidden = false
+    this.play('lesson')
+  },
+  stop() {
+    this.on = this.waiting = false
+    this.clear()
+    this.voice.pause()
+    document.body.classList.remove('touring')
+    document.querySelector('.tour').hidden = true
+  },
+  clear() {
+    this.timers.forEach(clearTimeout)
+    this.timers = []
+    document.querySelector('.reading')?.classList.remove('reading')
+  },
+  play(stop) {
+    this.clear()
+    this.at = this.stops.indexOf(stop)
+    this.waiting = false
+    const [kind, number] = stop.split('-')
+    const index = number - 1
+    if (kind === 'ask') exercise.open(index)
+    const place = document.querySelector({ lesson: '#lesson', ask: '#exercises .steps', why: '#exercises .steps', progress: '#progress', week: '#week', done: '#lesson' }[kind])
+    scrollTo({ top: kind === 'lesson' || kind === 'done' ? 0 : place.getBoundingClientRect().top + scrollY - 92 })
+    if (kind !== 'ask' && kind !== 'why') (kind === 'lesson' ? place.querySelector('.text') : place).classList.add('reading')
+    if (kind === 'ask') this.waiting = true
+    this.voice.src = `${this.folder}/${stop}.mp3`
+    this.voice.playbackRate = this.speed
+    // Skipping ahead interrupts the clip that was about to start.
+    this.voice.play().catch(() => this.sync())
+    // Bound to the board on screen now, so opening another exercise is never played out by itself.
+    const { walk } = exercise ?? {}
+    if (kind === 'why' && walk) this.timers = [1, 2, 3, 4, 5, 6].map(step => setTimeout(() => walk(step), 2600 * step / this.speed))
+    this.label({ lesson: "Today's lesson", ask: `Exercise ${number}: your move`, why: `Exercise ${number}: the answer`, progress: 'Your progress', week: 'This week', done: 'All done' }[kind])
+  },
+  label(text) {
+    this.ui.label.textContent = text
+    this.sync()
+  },
+  sync() {
+    this.ui.play.textContent = this.voice.ended ? 'Replay' : this.voice.paused ? 'Play' : 'Pause'
+    this.ui.speed.textContent = `${this.speed}×`
+    this.ui.back.disabled = this.at <= 0
+  },
+  /* The stop after this one, skipping the answer to an exercise that was not tried. */
+  after() {
+    const stop = this.stops[this.at], number = +stop.split('-')[1]
+    if (stop.startsWith('ask')) return this.stops[this.at + 2]
+    if (stop.startsWith('why') && this.stops[this.at + 1] === 'progress') exercise.finish?.()
+    return this.stops[this.at + 1]
+  },
+  jump(stop) { if (this.stops.includes(stop)) this.play(stop) },
+  solved(index) { if (this.on && this.waiting) this.play(`why-${index + 1}`) },
+  ended() {
+    this.sync()
+    if (!this.on || this.waiting) return
+    const next = this.after()
+    if (next) this.timers.push(setTimeout(() => this.play(next), 1400))
+    else { confetti(); this.timers.push(setTimeout(() => this.stop(), 2800)) }
+  },
+}
+tour.voice.addEventListener('ended', () => tour.ended())
+tour.voice.addEventListener('play', () => tour.sync())
+tour.voice.addEventListener('pause', () => tour.sync())
+tour.ui.play.addEventListener('click', () => tour.voice.paused ? tour.voice.play() : tour.voice.pause())
+tour.ui.next.addEventListener('click', () => { const next = tour.after(); next ? tour.play(next) : tour.stop() })
+tour.ui.back.addEventListener('click', () => tour.play(tour.stops[tour.at - (tour.stops[tour.at - 1].startsWith('why') ? 2 : 1)]))
+tour.ui.stop.addEventListener('click', () => tour.stop())
+tour.ui.speed.addEventListener('click', () => {
+  tour.speed = tour.speeds[(tour.speeds.indexOf(tour.speed) + 1) % tour.speeds.length]
+  localStorage.setItem('chess-bite:speed', tour.speed)
+  tour.voice.playbackRate = tour.speed
+  tour.sync()
 })
 
-if (data.focus) {
-  const steps = el('ol')
-  data.focus.plan.forEach(step => add(steps, el('li', step)))
-  add(app, el('h2', `This week: ${data.focus.theme}`), el('p', data.focus.why), steps)
+function week({ focus }) {
+  const key = index => `chess-bite:plan:${focus.since}:${index}`
+  return el('section', { id: 'week' }, el('h2', { textContent: 'This week' }), el('div', { className: 'card' },
+    el('div', {}, el('h3', { textContent: focus.theme }), el('p', { textContent: focus.why })),
+    el('ul', { className: 'plan' }, ...focus.plan.map((step, index) => el('li', {}, el('label', {},
+      el('input', { type: 'checkbox', checked: localStorage.getItem(key(index)) === 'done',
+        on: { change: event => localStorage.setItem(key(index), event.target.checked ? 'done' : '') } }),
+      el('span', { textContent: step })))))))
 }
 
-const table = (head, rows) => {
-  const node = el('table')
-  add(node, add(el('tr'), ...head.map(text => el('th', text))))
-  rows.forEach(row => add(node, add(el('tr'), ...row.map(text => el('td', text)))))
-  return add(el('div', undefined, 'scroll'), node)
+function numbers({ stats }) {
+  const rate = side => side?.errors_per_100 ?? 0
+  const top = Math.max(1, ...Object.values(stats.phases).flatMap(phase => [rate(phase.me), rate(phase.opponents)]))
+  const verdict = (me, them) => me > them * 1.2 ? 'You make more than your opponents' : me < them * .8 ? 'You make fewer than your opponents' : 'Level with your opponents'
+  const bar = (value, name) => el('div', { className: 'track' }, el('div', { className: `fill ${name}`, style: `width:${value / top * 85}%` }), `${value}`)
+  const percent = (won, games) => games ? `${Math.round(won / games * 100)}%` : 'none yet'
+  const fact = (value, text) => el('div', { className: 'card fact' }, el('b', { textContent: value }), el('span', { className: 'soft', textContent: text }))
+  const { winning } = stats
+  const openings = color => {
+    const rows = stats.openings.filter(row => row.color === color)
+    return rows.length ? [el('div', { className: 'scroll' }, el('table', {}, el('caption', { textContent: `As ${color === 'white' ? 'White' : 'Black'}` }),
+      el('thead', {}, el('tr', {}, ...['Opening', 'Games', 'Your score', 'Winning chances after 10 moves'].map(text => el('th', { scope: 'col', textContent: text })))),
+      el('tbody', {}, ...rows.map(row => el('tr', {}, el('th', { scope: 'row', textContent: row.opening }),
+        el('td', { textContent: `${row.games}${row.games < 8 ? ' (few)' : ''}` }), el('td', { textContent: `${row.score_percent}%` }),
+        el('td', {}, el('div', { className: 'chance' }, el('div', { className: 'meter' }, el('div', { className: 'fill', style: `width:${row.win_chance_after_10_moves}%` })),
+          `${Math.round(row.win_chance_after_10_moves)}%`)))))))] : []
+  }
+  return el('section', { id: 'numbers' }, el('h2', { textContent: 'Your numbers' }),
+    el('p', { className: 'soft', textContent: `Your last ${stats.games} games, since ${nice(stats.from, { day: 'numeric', month: 'long' })}.` }),
+    el('div', { className: 'facts' },
+      ...Object.entries(stats.ratings).map(([name, value]) => fact(value, `rating, ${name.replace('lichess', 'Lichess').replace('chesscom', 'Chess.com')}`)),
+      fact(percent(winning.won, winning.games), `of clearly winning games won (${winning.won} of ${winning.games})`),
+      fact(percent(winning.opponents_won, winning.opponents_games), `is what your opponents manage (${winning.opponents_won} of ${winning.opponents_games})`)),
+    el('div', { className: 'numbers' },
+      el('div', { className: 'card' }, el('h3', { textContent: 'Where the mistakes happen' }),
+        el('p', { className: 'soft', textContent: 'Serious mistakes per 100 moves. Shorter is better.' }),
+        el('div', { className: 'phases' }, ...Object.entries(stats.phases).map(([name, phase]) => el('div', { className: 'phase' },
+          el('div', {}, el('strong', { textContent: name }), el('span', { className: 'soft', textContent: verdict(rate(phase.me), rate(phase.opponents)) })),
+          el('div', { className: 'pair' }, 'You', bar(rate(phase.me), 'me'), 'Opponents', bar(rate(phase.opponents), '')))))),
+      ...(stats.openings.length ? [el('div', { className: 'card' }, el('h3', { textContent: 'Your openings' }),
+        el('p', { className: 'soft', textContent: 'Weakest first. The line in the middle of each bar is an equal position.' }),
+        ...openings('black'), ...openings('white'))] : [])))
 }
-const { stats } = data
-add(app, el('h2', 'Your numbers'),
-  el('p', `Last ${stats.games} games, since ${stats.from}. Ratings: ${Object.entries(stats.ratings).map(([name, value]) => `${name} ${value}`).join(', ')}. Won ${stats.winning.won} of the ${stats.winning.games} games where you were clearly winning; opponents won ${stats.winning.opponents_won} of ${stats.winning.opponents_games}.`, 'soft'),
-  table(['Serious mistakes per 100 moves', 'You', 'Opponents'], Object.entries(stats.phases).map(([phase, side]) =>
-    [phase, side.me?.errors_per_100 ?? 'no moves', side.opponents?.errors_per_100 ?? 'no moves'])))
-if (stats.openings.length) add(app, el('h2', 'Openings, weakest first'),
-  table(['Opening', 'As', 'Games', 'Score', 'Winning chances after 10 moves'], stats.openings.map(row =>
-    [row.opening, row.color, row.games, `${row.score_percent}%`, `${Math.round(row.win_chance_after_10_moves)}%`])))
+
+function lesson({ coach, notes, drills, audio }) {
+  const start = [el('div', { className: 'row' },
+    ...(audio.length ? [el('button', { className: 'button primary', textContent: '▶ Play guided tour', on: { click: () => tour.start() } })] : []),
+    ...(drills.length ? [el('a', { className: `button ${audio.length ? '' : 'primary'}`, href: '#exercises', textContent: 'Go to exercises' })] : []))]
+  return el('section', { id: 'lesson' }, el('h1', { textContent: coach?.headline ?? 'Exercises from your own games' }),
+    ...notes.map(text => el('p', { className: 'notice', textContent: text })),
+    ...(coach ? [el('div', { className: 'text' }, el('p', { textContent: coach.lesson }), el('p', { className: 'soft', textContent: coach.evidence })),
+      el('div', { className: 'today' }, el('strong', { textContent: 'In your next game' }), el('p', { textContent: coach.do_today }), ...start)] : [el('div', {}, ...start)]))
+}
+
+/* The day files call these two. */
+let list = []
+function days(all) {
+  list = all
+  picker.replaceChildren(...all.map(({ date, title }) => el('option', { value: date, textContent: `${nice(date, { weekday: 'short', day: 'numeric', month: 'short' })}: ${title}` })))
+  load(all[0].date)
+}
+function day(data) {
+  document.title = `Chess bite, ${nice(data.date, { day: 'numeric', month: 'long' })}`
+  main.replaceChildren(lesson(data), ...(data.drills.length ? [exercises(data)] : []), progress(data), ...(data.focus ? [week(data)] : []), numbers(data))
+  tour.prepare(data)
+  spy()
+}
+function load(date) {
+  const index = list.findIndex(item => item.date === date)
+  picker.value = date
+  older.disabled = index === list.length - 1
+  newer.disabled = index === 0
+  document.head.append(el('script', { src: `${date}.js` }))
+}
+const turn = step => { load(list[picker.selectedIndex + step].date); scrollTo(0, 0) }
+picker.addEventListener('change', () => { load(picker.value); scrollTo(0, 0) })
+older.addEventListener('click', () => turn(1))
+newer.addEventListener('click', () => turn(-1))
+
+const links = [...document.querySelectorAll('.bar nav a')]
+function spy() {
+  const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 4
+  const sections = links.map(link => document.querySelector(link.hash))
+  let active = 0
+  sections.forEach((section, index) => {
+    links[index].hidden = !section
+    if (section && (bottom || section.getBoundingClientRect().top < innerHeight * .4)) active = index
+  })
+  links.forEach((link, index) => mark(link, 'aria-current', index === active))
+}
+addEventListener('scroll', spy, { passive: true })
 </script>
+<script src="days.js"></script>
 </body>
 </html>

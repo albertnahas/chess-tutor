@@ -12,10 +12,13 @@ What you may claim:
 - What a move attacks or leaves hanging comes only from `after_best` and `after_played`. Where pieces stand comes from `pieces`. Say nothing else about what guards, pins or threatens what.
 - The page shows the exercises unsolved. Outside `drill_notes.why`, never name a move that is `best` in an exercise.
 
+The page is also read aloud, so write sentences that sound natural when spoken.
+
 Fields:
 - `headline`: under 60 characters, says the one thing to take away today.
 - `lesson`: 2 to 4 sentences teaching that one thing. If there are games since yesterday, build it on them. Otherwise use the strongest pattern in `findings`. Do not repeat a headline from `recent_lessons`.
 - `evidence`: one sentence with the numbers behind the lesson.
 - `do_today`: one concrete thing to do in the next game, or in 10 minutes of practice.
+- `cheer`: one or two warm sentences about something in `findings.progress.wins`, or a real strength when `wins` is empty. This is the reward for the work, so be specific and mean it. Never turn a bad number into praise.
 - `drill_notes`: one entry per exercise, in the same order. `hint` helps without naming the move, the square or the piece to move. `why` explains in one or two sentences why the right move works and what was wrong with the move played.
-- `focus`: the weekly theme. When `choose_new_focus` is true, pick the theme where fixing it would win the most points according to `findings`, say why in one sentence, and give a plan of 3 to 5 short steps for the week. When it is false, return `current_focus` unchanged.
+- `focus`: the weekly theme. When `choose_new_focus` is true, pick the theme where fixing it would win the most points according to `findings`, starting from `findings.weaknesses`, say why in one sentence, and give a plan of 3 to 5 short steps for the week. When it is false, return `current_focus` unchanged.

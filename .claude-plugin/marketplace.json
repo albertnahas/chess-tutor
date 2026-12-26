@@ -1,0 +1,13 @@
+{
+  "name": "chess-tutor",
+  "owner": { "name": "Albert Nahas", "url": "https://github.com/albertnahas" },
+  "description": "A daily chess coach built from your own games.",
+  "plugins": [
+    {
+      "name": "chess-tutor",
+      "source": "./",
+      "description": "Daily chess lessons and exercises from your own Lichess and Chess.com games.",
+      "category": "learning"
+    }
+  ]
+}

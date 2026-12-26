@@ -1,0 +1,10 @@
+{
+  "name": "chess-tutor",
+  "version": "0.1.0",
+  "description": "A daily chess coach built from your own Lichess and Chess.com games: exercises from your mistakes, strengths and weaknesses against the opponents you faced, and a spoken guided tour. Runs on your machine.",
+  "author": { "name": "Albert Nahas", "url": "https://github.com/albertnahas" },
+  "homepage": "https://github.com/albertnahas/chess-tutor",
+  "repository": "https://github.com/albertnahas/chess-tutor",
+  "license": "MIT",
+  "keywords": ["claude-code", "chess", "lichess", "chess.com", "stockfish", "training", "spaced-repetition"]
+}

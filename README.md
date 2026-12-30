@@ -83,7 +83,7 @@ uv run --script skills/chess-tutor/tutor.py setup --lichess YOUR_NAME --chesscom
 uv run --script skills/chess-tutor/tutor.py daily
 ```
 
-One account is enough, and with two your games are combined: exercises, strengths, openings and trophies draw on both. Your rating, radar and then-and-now charts use the site and speed you play most, because ratings on the two sites do not compare. The page is always at `~/.local/share/chess-tutor/bites/index.html`. To get it every morning, schedule the `daily` command with cron or launchd.
+One account is enough, and with two your games are combined: exercises, strengths, openings and trophies draw on both. Your rating, radar and then-and-now charts use the site and speed you play most, because ratings on the two sites do not compare. The page is always at `~/.local/share/chess-tutor/bites/index.html`. To get it every morning, schedule the `daily` command with cron or launchd. Twice a week works too: each lesson covers every game since the last page.
 
 ### Puzzles (optional)
 
@@ -101,7 +101,7 @@ The voice runs on your machine with [Kokoro](https://github.com/thewh1teagle/kok
 
 ## Your data
 
-Games, analysis and pages stay in `~/.local/share/chess-tutor`, and points stay in your browser. Once a day, Claude receives the counted patterns, the exercise positions and a summary of your newest games. Opponents' names are not sent.
+Games, analysis and pages stay in `~/.local/share/chess-tutor`, and points stay in your browser. For each page, Claude receives the counted patterns, the exercise positions and a summary of your newest games. Opponents' names are not sent.
 
 Only finished games are fetched. Never use it, or any engine, during a game.
 

@@ -168,6 +168,16 @@ def drill(game, ply, **extra):
     return {"ply": ply, "phase": "endgame", "kind": "positional", "loss": 20, "drill": True, **extra}
 
 
+def test_lesson_covers_every_game_since_the_last_page(tmp_path, monkeypatch):
+    monkeypatch.setattr(tutor, "BITES", tmp_path)
+    today = tutor.dt.date(2026, 1, 10)
+    games = [{"played": f"2026-01-{day:02}T12:00:00"} for day in (9, 8, 7, 6)]
+    assert tutor.since_last_page(games, today) == games[:1]
+    for name in ("2026-01-03.js", "2026-01-07.js", "2026-01-10.js", "index.js"):
+        (tmp_path / name).touch()
+    assert tutor.since_last_page(games, today) == games[:3]
+
+
 def test_drills_repeat_when_due_and_vary_by_game():
     games = [{"id": str(i), "errors": [drill(i, 1), drill(i, 3)]} for i in range(4)]
     today = dt.date(2026, 12, 10)

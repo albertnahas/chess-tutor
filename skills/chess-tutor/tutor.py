@@ -883,6 +883,13 @@ def ask_coach(payload):
     return json.loads(run.stdout)["structured_output"]
 
 
+def since_last_page(games, today):
+    """Games from the day of the previous page on, so no game is missed whatever the schedule."""
+    pages = [p.stem for p in BITES.glob("????-??-??.js") if p.stem < str(today)]
+    start = max(pages, default=str(today - dt.timedelta(days=1)))
+    return [g for g in games if g["played"][:10] >= start]
+
+
 def bite(force=False, show=True, sync_errors=()):
     today = dt.date.today()
     page = BITES / f"{today}.js"
@@ -911,8 +918,7 @@ def bite(force=False, show=True, sync_errors=()):
         measured["progress"]["wins"].insert(0, {
             "icon": "rocket", "title": "Ready for harder puzzles",
             "detail": f"You solved {training['solved']}% of your last {training['played']}. Turn Rated on and raise the difficulty."})
-    yesterday = str(today - dt.timedelta(days=1))
-    fresh = [g for g in games if g["played"][:10] >= yesterday]
+    fresh = since_last_page(games, today)
     # Positions the lesson may show. Exercises are left out: the board would give the answer away.
     asked = {d["key"] for d in drills}
     moments = {f"{g['id']}:{e['ply']}": e for g in fresh or games[:3] for e in g["errors"]
@@ -923,12 +929,13 @@ def bite(force=False, show=True, sync_errors=()):
         "current_focus": focus,
         "choose_new_focus": new_week,
         "recent_lessons": state.get("lessons", [])[-7:],
-        "played_since_yesterday": bool(fresh),
+        "played_since_last_page": bool(fresh),
         "newest_games": [
             {k: g[k] for k in ("color", "score", "opening", "speed", "best", "worst", "rating", "opponent_rating")}
-            | {"mistakes": [{"moment": key if (key := f"{g['id']}:{e['ply']}") in moments else None}
-                            | {k: e.get(k) for k in ("ply", "phase", "played", "best", "kind", "before", "after")}
-                            for e in g["errors"] if e["loss"] >= MISTAKE]}
+            | {"date": g["played"][:10],
+               "mistakes": [{"moment": key if (key := f"{g['id']}:{e['ply']}") in moments else None}
+                             | {k: e.get(k) for k in ("ply", "phase", "played", "best", "kind", "before", "after")}
+                             for e in g["errors"] if e["loss"] >= MISTAKE]}
             for g in fresh or games[:3]],
         "drills": [{"color": d["game"]["color"], "opening": d["game"]["opening"], "pieces": piece_list(d["fen"]),
                     "best_line": tell(d["fen"], d["best_line"]), "after_best": effects(d["fen"], d["best"]),

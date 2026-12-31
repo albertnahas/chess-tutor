@@ -10,6 +10,7 @@ import chess
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "skills/chess-tutor"))
+import library
 import tutor
 
 PGN = """[Event "rated rapid game"]
@@ -185,6 +186,59 @@ def test_drills_repeat_when_due_and_vary_by_game():
     assert [d["key"] for d in due] == ["3:1", "0:1", "1:1"]
     seen_today = tutor.pick_drills(games, {"0:1": ["2026-12-10"]}, today, None)
     assert "0:1" not in [d["key"] for d in seen_today]
+
+
+# Positions made for one idea each: the side to move plays the first move of the line.
+@pytest.mark.parametrize("fen, line, topic, squares", [
+    ("4k3/8/8/3r4/8/8/8/3RK3 w - - 0 1", ["Rxd5"], "Loose piece", ["d5"]),
+    ("r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", ["Nc7+"], "Fork", ["a8", "e8"]),
+    ("3rk3/8/8/3N4/8/8/8/3RK3 w - - 0 1", ["Nb6"], "Combination", []),
+    ("4k3/8/2q5/8/8/8/8/4KB2 w - - 0 1", ["Bb5"], "Pin or skewer", ["c6", "e8"]),
+    ("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", ["Ra8#"], "Checkmate", []),
+    ("4k3/8/2q5/8/4N3/8/8/4RK2 w - - 0 1", ["Nf6+", "Kd8", "Re8+"], "Discovered attack", ["e8"]),
+])
+def test_tactics_are_named_from_the_board(fen, line, topic, squares):
+    named, shown, _ = library.tactic(chess.Board(fen), line)
+    assert (named, sorted(chess.square_name(s) for s in shown)) == (topic, squares)
+
+
+@pytest.mark.parametrize("fen, move, phase, topic", [
+    ("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", "Bb5", "opening", "Development"),
+    ("rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2", "c4", "opening", "Pawn breaks"),
+    ("4k3/pp6/8/8/8/8/PP6/R3K3 w - - 0 1", "Rc1", "middlegame", "Better squares"),
+    ("4k3/pp6/8/8/8/8/PP6/4K3 w - - 0 1", "Kd2", "endgame", "Active king"),
+    ("4k3/8/8/8/8/8/P7/4K3 w - - 0 1", "a4", "endgame", "Passed pawns"),
+])
+def test_quiet_moves_get_a_topic(fen, move, phase, topic):
+    board = chess.Board(fen)
+    found = library.quiet_topic(board, board.parse_san(move), phase)
+    assert found == ("Rooks on open files" if move == "Rc1" else topic)
+
+
+def test_notes_may_only_mention_what_is_there():
+    error = {"fen": chess.STARTING_FEN, "played": "f3", "best": "e4", "best_line": "1. e4 e5 2. Nf3", "punished_by": "1... e5"}
+    good = {"background": "Your bishop on f1 cannot move yet.", "purpose": "e4 opens a line for the bishop on f1."}
+    assert library.honest(good, error)
+    assert not library.honest(good | {"purpose": "Bc4 comes next."}, error), "a move from nowhere"
+    assert not library.honest(good | {"purpose": "It helps the knight on d5."}, error), "a piece that is not there"
+    assert not library.honest(good | {"background": "You should think about e4 here."}, error), "gives the answer away"
+
+
+def test_library_has_a_topic_lesson_for_every_mistake():
+    base = {"fen": chess.STARTING_FEN, "best": "e4", "best_uci": "e2e4", "best_line": "1. e4 e5", "played": "f3", "punished_by": "1... e5",
+            "before": 54, "after": 44, "loss": 10, "phase": "opening", "good": ["e2e4", "d2d4"]}
+    groups, topic, _ = library.sort_error(base | {"kind": "positional"})
+    assert groups == ["opening"] and topic in library.TOPICS
+    assert library.sort_error(base | {"kind": "positional", "phase": "middlegame", "after": 30})[0] == ["positional"]
+    assert library.sort_error(base | {"kind": "positional", "phase": "middlegame"})[0] == ["positional"]
+    assert library.sort_error(base | {"kind": "positional", "phase": "middlegame", "after": 47})[0] == ["plans"]
+
+
+def test_good_moves_accept_more_than_one_answer():
+    with tutor.engine() as engine:
+        assert len(tutor.good_moves(engine, chess.Board(), chess.WHITE)) > 3
+        mate = chess.Board("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1")
+        assert tutor.good_moves(engine, mate, chess.WHITE) == ["a1a8"]
 
 
 if __name__ == "__main__":

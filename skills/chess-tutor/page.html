@@ -242,6 +242,38 @@ td:last-child { width: 40%; min-width: 150px; }
 .theme .meter::after { display: none; }
 .spark { display: block; width: 100%; height: 58px; overflow: visible; }
 
+/* Library */
+.kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 16px 0 14px; }
+.kind { display: grid; gap: 8px; align-content: space-between; text-align: left; border: 2px solid transparent; background: var(--card); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); transition: border-color .15s; }
+.kind:hover { border-color: var(--line); }
+.kind[aria-pressed=true] { border-color: var(--accent); }
+.kind strong { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.2; }
+.kind .icon { color: var(--soft); } .kind[aria-pressed=true] .icon { color: var(--accent); }
+.done-bar { height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
+.done-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s var(--ease); }
+.guide { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px 40px; align-items: center; }
+.guide > div { display: grid; gap: 10px; }
+.guide ul { display: grid; gap: 6px; font-size: 15px; color: var(--soft); }
+.guide li { display: flex; gap: 9px; align-items: baseline; } .guide li .icon { width: 16px; height: 16px; translate: 0 3px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 18px 0 14px; }
+.filters button { border: 1px solid var(--line); background: none; border-radius: 999px; min-height: 38px; padding: 0 13px; font-size: 15px; }
+.filters button[aria-pressed=true] { background: var(--wash); border-color: var(--accent); font-weight: 600; }
+.filters small { color: var(--soft); font-size: 13px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.states { display: flex; margin-left: auto; background: var(--sunk); border-radius: 12px; padding: 3px; }
+.states button { border: 0; border-radius: 9px; } .states button[aria-pressed=true] { background: var(--card); }
+.positions { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.position { display: grid; gap: 10px; align-content: start; text-align: left; border: 0; background: var(--card); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); transition: translate .15s var(--ease); }
+.position:hover { translate: 0 -3px; }
+.position .board { border-radius: 8px; pointer-events: none; } .position .rank, .position .file { display: none; }
+.position .between { flex-wrap: nowrap; font-weight: 600; font-size: 16px; }
+.position .soft { font-size: 14px; line-height: 1.35; }
+.mark { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
+.mark .icon { width: 14px; height: 14px; stroke-width: 3; }
+.mark.solved { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .mark.tried { border-color: var(--gold); color: var(--gold); }
+.more-positions { display: grid; justify-items: center; margin-top: 18px; }
+.trail { margin-bottom: 14px; }
+.note { display: grid; gap: 3px; } .note strong { font-size: 14px; color: var(--soft); font-weight: 600; }
+
 /* Guided tour */
 .tour { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; display: grid; gap: 6px; padding: 8px 10px; background: var(--ink); color: var(--page); border-radius: 16px; box-shadow: 0 12px 36px rgb(0 0 0 / .32); max-width: calc(100vw - 24px); }
 .tour .row { flex-wrap: nowrap; gap: 2px; }
@@ -260,12 +292,13 @@ td:last-child { width: 40%; min-width: 150px; }
   .bar > div { padding: 8px 12px; } .views { order: 2; width: 100%; justify-content: space-between; }
   .views a { padding: 0 11px; gap: 6px; } .hud { width: 100%; justify-content: space-between; gap: 6px; }
   main { padding: 14px 14px 40px; } .card { padding: 18px; }
-  .hero, .drill, .split, .tiles, .trio { grid-template-columns: minmax(0, 1fr); }
+  .hero, .drill, .split, .tiles, .trio, .guide { grid-template-columns: minmax(0, 1fr); }
+  .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } .states { margin-left: 0; } .positions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { gap: 24px; margin-top: 8px; } .drill { gap: 18px; }
 }
 @media (max-width: 420px) { .hud { gap: 2px; } .hud .bare { width: 40px; }
   th, td { white-space: normal; padding-right: 8px; font-size: 15px; } td:last-child { min-width: 96px; } .chance { grid-template-columns: minmax(48px, 1fr) 36px; gap: 6px; }
-  .views a { font-size: 13px; padding: 0 8px; } .views .icon { width: 17px; height: 17px; } }
+  .views a { font-size: 14px; padding: 0 8px; } .views .icon { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -318,6 +351,7 @@ td:last-child { width: 40%; min-width: 150px; }
 <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
 <symbol id="i-arrow-down-right" viewBox="0 0 24 24"><path d="m7 7 10 10" /><path d="M17 7v10H7" /></symbol>
 <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" /></symbol>
 </svg>
 <header class="bar"><div>
   <nav class="views" aria-label="Views"></nav>
@@ -580,7 +614,8 @@ const LEVELS = [['Pawn', 0, 'P'], ['Knight', 50, 'N'], ['Bishop', 150, 'B'], ['R
 const recordOf = (date, index) => store.get(`done:${date}:${index}`)
 function tally() {
   const perDay = list.map(({ date, drills }) => [...Array(drills).keys()].map(index => recordOf(date, index)))
-  const records = perDay.flat().filter(Boolean)
+  const solvedInLibrary = Object.keys(localStorage).filter(key => key.startsWith('chess-bite:lib:')).map(key => JSON.parse(localStorage.getItem(key)))
+  const records = [...perDay.flat().filter(Boolean), ...solvedInLibrary]
   const complete = perDay.map(day => day.length > 0 && day.every(Boolean))
   // Today still counts as open, so an unfinished page does not end the streak.
   const from = complete[0] ? 0 : 1, stop = complete.indexOf(false, from)
@@ -663,7 +698,7 @@ function makeDrill(drill, doneBefore, onDone, onNext) {
   const tell = (text, picture, tone = '') => { say.className = `say ${tone}`; say.replaceChildren(...(text ? [icon(picture), text] : [])) }
   const act = (picture, label, click, className = 'button') => el('button', { className, on: { click } }, icon(picture), label)
   const hintButton = act('lightbulb', 'Hint', () => { hinted = true; tell(drill.hint, 'lightbulb', 'gold') })
-  const showButton = act('eye', 'Answer', () => { tell(`${drill.bestSan} was the move`, 'eye'); finish(0) })
+  const showButton = act('eye', 'Answer', () => { hinted = true; tell(`${drill.bestSan} was the move`, 'eye'); finish(0) })
   const again = explain(act('rotate-ccw', '', () => start(), 'bare'), 'Try again')
   const nextButton = act('arrow-right', onNext.label, onNext.go, 'button primary')
   const gauge = el('div', { className: 'gauge', role: 'img' }, el('i'))
@@ -673,14 +708,15 @@ function makeDrill(drill, doneBefore, onDone, onNext) {
     explain(gauge, `Your winning chances: ${value}%`)
   }
   const board = makeBoard(drill.white, (move, dragged) => {
-    if (move !== drill.best.slice(0, 4)) {
+    const top = move === drill.best.slice(0, 4)
+    if (!top && !drill.good?.some(good => good.startsWith(move))) {
       misses++
       sound.miss()
       if (!dragged) board.refuse(move)
       return tell('There is better', 'x', 'bad')
     }
     const points = !hinted && !misses ? 10 : misses < 2 ? 6 : 3
-    tell(points === 10 ? 'Spot on' : 'Found it', 'check', 'good')
+    tell(!top ? `Also good. The top move is ${drill.bestSan}` : points === 10 ? 'Spot on' : 'Found it', 'check', 'good')
     sound.find()
     finish(points, dragged)
   })
@@ -709,7 +745,8 @@ function makeDrill(drill, doneBefore, onDone, onNext) {
       return el('li', {}, button)
     }))
   }
-  answer.append(...(drill.why ? [el('p', { textContent: drill.why })] : []), tabs, el('div', { className: 'row' }, back, next, moves))
+  const note = (title, text) => el('div', { className: 'note' }, el('strong', { textContent: title }), el('p', { textContent: text }))
+  answer.append(...(drill.lesson ? [note('The idea', drill.why), note(drill.topic, drill.lesson)] : drill.why ? [el('p', { textContent: drill.why })] : []), tabs, el('div', { className: 'row' }, back, next, moves))
   const stopWalk = () => { timers.forEach(clearTimeout); timers = [] }
   const walk = pause => {
     stopWalk()
@@ -720,9 +757,11 @@ function makeDrill(drill, doneBefore, onDone, onNext) {
     hintButton.hidden = showButton.hidden = true
     go(1, { chosen: 'bestLine', slide: !dragged })
     if (points) board.burst(drill.best.slice(2, 4))
-    onDone(points, board.square(drill.best.slice(2, 4)))
+    onDone(points, board.square(drill.best.slice(2, 4)), tell)
     if (tour.on || !points || !(store.get('auto') ?? true)) return
     walk(1300)
+    // The library has more to read, so it waits for you.
+    if (drill.lesson) return
     cancel = countdown(nextButton, 9, onNext.go)
   }
   const start = () => {
@@ -738,6 +777,7 @@ function makeDrill(drill, doneBefore, onDone, onNext) {
   const root = el('div', { className: 'drill' }, el('div', { className: 'arena' }, gauge, board.root), el('div', { className: 'panel' },
     el('div', { className: 'side' }, piece(drill.white ? 'K' : 'k'), el('div', {}, el('h2', { textContent: drill.white ? 'White to move' : 'Black to move' }),
       el('p', { className: 'soft', title: `${drill.opening}, ${nice(drill.date, { day: 'numeric', month: 'long' })}`, textContent: `${drill.family}, move ${drill.move}` }))),
+    ...(drill.background ? [note('The position', drill.background)] : []),
     el('div', { className: 'row' }, nextButton, hintButton, showButton, again,
       explain(el('a', { className: 'bare', href: drill.url, target: '_blank', rel: 'noopener' }, icon('external-link')), 'Open the game')), say, answer))
   // Stepping through by hand ends the automatic replay.
@@ -983,8 +1023,82 @@ function numbers({ stats, over_time: time, puzzles }) {
         el('td', {}, el('div', { className: 'chance' }, el('div', { className: 'meter' }, el('div', { className: `fill ${chance < 45 ? 'worse' : 'me'}`, style: `width:${chance}%` })), `${chance}%`))) })))))] : []))]
 }
 
+/* The library: every serious mistake so far, sorted, with a check mark once it is solved without help. */
+const lib = { data: null, root: el('div'), group: '', topic: '', state: 'todo', shown: 12, leave: null }
+const stateOf = item => {
+  const records = [store.get(`lib:${item.key}`), ...item.seen.map(([date, index]) => recordOf(date, index))].filter(Boolean)
+  return records.some(record => record.points === 10) ? 'solved' : records.length ? 'tried' : 'new'
+}
+const STATE = { solved: ['check', 'solved'], tried: ['rotate-ccw', 'tried, not solved yet'], new: [null, 'not tried yet'] }
+const topicOf = item => lib.group === 'opening' ? item.drawer : item.topic
+function drawLibrary() {
+  lib.leave?.()
+  lib.leave = null
+  const { items, groups, games, from } = lib.data
+  const inGroup = id => items.filter(item => item.groups.includes(id)), solved = rows => rows.filter(item => stateOf(item) === 'solved').length
+  lib.group ||= groups.find(({ id }) => inGroup(id).length)?.id
+  const group = groups.find(({ id }) => id === lib.group), all = inGroup(lib.group), left = rows => rows.length - solved(rows)
+  const pick = change => () => { Object.assign(lib, { shown: 12 }, change); const label = document.activeElement?.dataset.key; drawLibrary(); lib.root.querySelector(`[data-key="${CSS.escape(label ?? '')}"]`)?.focus() }
+  const toggle = (key, label, on, change, ...extra) => {
+    const button = el('button', { type: 'button', 'aria-pressed': on, on: { click: pick(change) } }, label, ...extra)
+    button.dataset.key = key
+    return button
+  }
+  const topics = Object.entries(Object.groupBy(all, topicOf)).sort((a, b) => b[1].length - a[1].length)
+  const chosen = all.filter(item => (!lib.topic || topicOf(item) === lib.topic) && (lib.state === 'all' || (stateOf(item) === 'solved') === (lib.state === 'solved')))
+  const [often, rows] = topics[0] ?? []
+  const change = group.now === null || group.before === null ? null : group.now - group.before
+  const lesson = lib.topic && lib.group !== 'opening' ? all.find(item => item.topic === lib.topic)?.lesson : ''
+  lib.root.replaceChildren(
+    el('div', { className: 'between' }, el('h1', { textContent: 'Your mistakes' }), el('p', { className: 'soft', textContent: `${solved(items)} of ${items.length} solved. From ${games} games since ${nice(from, { day: 'numeric', month: 'long' })}` })),
+    el('div', { className: 'kinds', role: 'group', 'aria-label': 'Kind of mistake' }, ...groups.map(({ id, title, icon: picture }) => {
+      const rows = inGroup(id), button = toggle(`kind-${id}`, el('strong', {}, icon(picture), title), id === lib.group, { group: id, topic: '' }, el('span', { className: 'soft', textContent: rows.length ? `${left(rows)} to solve` : 'None so far' }),
+        el('span', { className: 'done-bar' }, el('i', { style: `width:${rows.length ? solved(rows) / rows.length * 100 : 0}%` })))
+      button.className = 'kind'
+      return button
+    })),
+    el('div', { className: 'card guide' }, el('div', {}, el('h2', { textContent: group.title }), el('p', { textContent: group.what }), el('p', {}, el('strong', { textContent: 'Try this: ' }), group.ask)),
+      el('ul', {}, ...(often ? [el('li', {}, icon('target'), `Most often: ${often.toLowerCase() === often || lib.group === 'opening' ? often : often[0].toLowerCase() + often.slice(1)}, ${rows.length} of ${all.length}`)] : []),
+        ...(change === null ? [] : [el('li', {}, icon(change ? change > 0 ? 'arrow-up-right' : 'arrow-down-right' : 'equal', change > 0 ? 'bad' : change < 0 ? 'good' : ''), `${group.now} per 10 games lately, ${group.before} before that`)]),
+        ...(group.rushed === null ? [] : [el('li', {}, icon('timer'), `${group.rushed}% were played in under 5 seconds`)]))),
+    el('div', { className: 'filters' }, toggle('topic-', 'All', !lib.topic, { topic: '' }), ...topics.map(([name, rows]) => toggle(`topic-${name}`, name, name === lib.topic, { topic: name }, el('small', { textContent: left(rows) }))),
+      el('div', { className: 'states', role: 'group', 'aria-label': 'Show' }, ...[['todo', 'To solve'], ['solved', 'Solved'], ['all', 'All']].map(([id, label]) => toggle(`state-${id}`, label, id === lib.state, { state: id })))),
+    ...(lesson ? [el('p', { className: 'soft', style: 'margin-bottom:14px', textContent: lesson })] : []),
+    chosen.length ? el('div', { className: 'positions' }, ...chosen.slice(0, lib.shown).map((item, index) => {
+      const board = makeBoard(item.white), state = stateOf(item), [picture, words] = STATE[state]
+      board.show(item.board)
+      board.root.setAttribute('aria-hidden', 'true')
+      return el('button', { className: 'position', type: 'button', 'aria-label': `${item.family}, move ${item.move}, you played ${item.played}, ${words}`, on: { click: () => openPosition(chosen, index) } }, board.root,
+        el('div', { className: 'between' }, el('span', { className: 'title' }, icon('x', 'bad'), item.played), explain(el('span', { className: `mark ${state}` }, ...(picture ? [icon(picture)] : [])), words[0].toUpperCase() + words.slice(1))),
+        el('span', { className: 'soft', textContent: `${item.before}% to ${item.after}%. ${item.family}, ${nice(item.date, { day: 'numeric', month: 'short' })}` }))
+    })) : el('div', { className: 'card' }, el('p', { textContent: lib.state === 'solved' ? 'Nothing solved here yet. Find the move without a hint and it lands here with a check mark.' : 'Everything here is solved. Pick another kind.' })),
+    ...(chosen.length > lib.shown ? [el('div', { className: 'more-positions' }, el('button', { className: 'button', on: { click: () => { const from = lib.shown; lib.shown += 24; const at = scrollY; drawLibrary(); scrollTo(0, at); lib.root.querySelectorAll('.position')[from]?.focus({ preventScroll: true }) } } }, `Show more, ${chosen.length - lib.shown} left`))] : []))
+}
+function openPosition(queue, index) {
+  lib.leave?.()
+  const item = queue[index], before = stateOf(item)
+  const following = [...queue.keys()].map(step => (index + 1 + step) % queue.length).find(other => other !== index && (lib.state !== 'todo' || stateOf(queue[other]) !== 'solved'))
+  const back = () => { drawLibrary(); scrollTo(0, 0); lib.root.querySelector('.position')?.focus({ preventScroll: true }) }
+  const { root, leave } = makeDrill(item, before === 'solved', (points, square, tell) => {
+    const saved = store.get(`lib:${item.key}`)
+    if (before === 'solved') return
+    if (!saved || points > saved.points) {
+      store.set(`lib:${item.key}`, { points, phase: item.phase })
+      flyPoints(points - (saved?.points ?? 0), square)
+    }
+    if (points && points < 10) tell('Found it. Solve it without help later to earn the check mark', 'rotate-ccw', 'gold')
+  }, following === undefined ? { label: 'Library', go: back } : { label: 'Next', go: () => openPosition(queue, following) })
+  lib.leave = leave
+  const title = el('span', { className: 'soft', tabIndex: -1, textContent: `${index + 1} of ${queue.length}` })
+  lib.root.replaceChildren(el('div', { className: 'row trail' }, el('button', { className: 'button', on: { click: back } }, icon('chevron-left'), 'Library'), title), root)
+  scrollTo(0, 0)
+  title.focus({ preventScroll: true })
+}
+const mistakes = () => [lib.root]
+function library(data) { lib.data = data }
+
 /* Views: one compact screen per topic, chosen by the address (#today, #train...). */
-const VIEWS = { today: ['sun', 'Today', today], train: ['dumbbell', 'Train', train], progress: ['trending-up', 'Progress', progress], numbers: ['chart-column', 'Numbers', numbers] }
+const VIEWS = { today: ['sun', 'Today', today], train: ['dumbbell', 'Train', train], library: ['library', 'Library', mistakes], progress: ['trending-up', 'Progress', progress], numbers: ['chart-column', 'Numbers', numbers] }
 const links = document.querySelector('.views')
 links.append(...Object.entries(VIEWS).map(([name, [picture, label]]) => el('a', { href: `#${name}` }, icon(picture), label)))
 function view() {
@@ -996,11 +1110,13 @@ function view() {
   }
   ;[...links.children].forEach(link => { link.hidden = !byId(`view-${link.hash.slice(1)}`); mark(link, 'aria-current', link.hash === `#${name}`) })
   arrived = true
+  // Solved on another screen? Then the list has to know. An open position stays open.
+  if (name === 'library' && !lib.leave) drawLibrary()
   scrollTo(0, 0)
 }
 let arrived = false
 const visit = name => { if (location.hash !== `#${name}`) { history.replaceState(null, '', `#${name}`); view() } }
-addEventListener('hashchange', () => { if (tour.on && location.hash.slice(1) !== tour.place) tour.stop(); if (location.hash !== '#train') exercise?.leave?.(); view() })
+addEventListener('hashchange', () => { if (tour.on && location.hash.slice(1) !== tour.place) tour.stop(); if (location.hash !== '#train') exercise?.leave?.(); if (location.hash !== '#library') lib.leave?.(); view() })
 
 /* The guided tour: reads each stop aloud, goes there, and waits while you solve. */
 const tour = {
@@ -1103,7 +1219,7 @@ function day(data) {
   document.title = `Chess bite, ${nice(data.date, { day: 'numeric', month: 'long' })}`
   exercise?.leave?.()
   exercise = null
-  main.replaceChildren(...Object.entries(VIEWS).filter(([name]) => name !== 'train' || data.drills.length).map(([name, [, , build]]) => el('section', { id: `view-${name}`, hidden: true }, ...build(data))))
+  main.replaceChildren(...Object.entries(VIEWS).filter(([name]) => name === 'train' ? data.drills.length : name !== 'library' || lib.data).map(([name, [, , build]]) => el('section', { id: `view-${name}`, hidden: true }, ...build(data))))
   tour.prepare(data)
   hud()
   view()
@@ -1119,6 +1235,7 @@ picker.addEventListener('change', () => load(picker.value))
 older.addEventListener('click', () => load(list[picker.selectedIndex + 1].date))
 newer.addEventListener('click', () => load(list[picker.selectedIndex - 1].date))
 </script>
+<script src="library.js"></script>
 <script src="days.js"></script>
 </body>
 </html>

@@ -16,10 +16,11 @@ Run it with `uv run --quiet --script <this folder>/tutor.py <command>`:
 | `findings` | Prints the measured patterns over the last 100 games as JSON. |
 | `bite` | Builds and opens today's page, with voice when Kokoro is installed. `--force` rebuilds it. |
 | `key` | Saves a Lichess key from standard input, for puzzle advice. Never ask for the key in chat: have the player pipe it in, e.g. `pbpaste \| ... key`. |
+| `library` | Sorts and explains every serious mistake so far, and opens the library. New games are added by `bite` on its own. The first run writes a note for every quiet position and takes several minutes; a scheduled page writes at most 60 notes and catches up over time. |
 | `publish` | Applies a changed `page.html` to every day, without calling Claude. |
 | `daily` | `sync` then `bite`. This is what the scheduler runs. |
 
-Data lives in `~/.local/share/chess-tutor`: `games/<id>.json` per analysed game, `bites/index.html` (always the newest page, with all past days in its menu), `bites/<date>.js` per day, `state.json` with the weekly focus and which exercises were shown.
+Data lives in `~/.local/share/chess-tutor`: `games/<id>.json` per analysed game, `bites/index.html` (always the newest page, with all past days in its menu), `bites/<date>.js` per day, `bites/library.js` with every mistake sorted by kind and topic, `notes.json` with the written explanations, `state.json` with the weekly focus and which exercises were shown.
 
 ## Answering questions
 
@@ -27,6 +28,7 @@ Data lives in `~/.local/share/chess-tutor`: `games/<id>.json` per analysed game,
 - **"Review my last game."** Run `sync`, then read the newest file in `games/` (sort by `played`). Walk through the `errors` with `loss` of 10 or more, in order: what was played, `best_line`, `punished_by`, and what to watch for next time.
 - **"What am I good at?"** The newest `bites/<date>.js` holds `strengths`, `weaknesses`, `radar`, `over_time`, `trophies` and `progress`, already compared with the opponents or with earlier games.
 - **"Are my puzzles too hard?"** `puzzles` in the newest `bites/<date>.js` has the solve rate, the level advice and the weakest themes. About half solved is the right level; 60% means go harder.
+- **"Which tactics do I keep missing?"** Read `bites/library.js`: `groups` has the counts and the trend, `items` has the `topic` of every mistake. Point the player to the Library tab to solve them.
 - **An opening question.** Use `openings_worst_first` and `repeated_errors` first; they show where the player actually goes wrong.
 
 Only finished games are ever fetched. Never help with a game in progress: that is cheating on both sites.

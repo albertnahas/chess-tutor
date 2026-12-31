@@ -12,6 +12,18 @@ Chess tutor reads the games you just played on Lichess and Chess.com, finds wher
 
 Up to three positions a day where you missed the best move. Click, drag or use the keyboard. Wrong moves bounce back, right ones fly points to your score, then the best line plays itself out and the next exercise opens. Each position returns after 1, 3, 7, 21 and 60 days, until it sticks.
 
+## 📚 Every mistake, until it's solved
+
+The library keeps every serious mistake from all your games, not only the latest ones, in five drawers:
+
+- **Missed tactics**: you could win material or give mate
+- **Tactical mistakes**: your move let them do it
+- **Missed plans**: you were fine, but a stronger plan was there
+- **Positional mistakes**: nothing was lost, except a good position
+- **Opening mistakes**: sorted by opening
+
+Each drawer tells you what to look for, how often it happens lately, and splits into topics such as forks, pawn breaks or king safety. Every position is playable, and any strong move counts, not only the engine's favourite. Quiet positions come with a short note on the position before you try, and on the purpose of the move after. Find the move without help and it gets a check mark.
+
 ## 🎧 Or just press play
 
 ![The guided tour: it opens the lesson, moves to an exercise, waits for the move and explains it](docs/tour.gif)
@@ -101,7 +113,7 @@ The voice runs on your machine with [Kokoro](https://github.com/thewh1teagle/kok
 
 ## Your data
 
-Games, analysis and pages stay in `~/.local/share/chess-tutor`, and points stay in your browser. For each page, Claude receives the counted patterns, the exercise positions and a summary of your newest games. Opponents' names are not sent.
+Games, analysis and pages stay in `~/.local/share/chess-tutor`, and points stay in your browser. For each page, Claude receives the counted patterns, the exercise positions, a summary of your newest games and the quiet positions that still need a note. Opponents' names are not sent.
 
 Only finished games are fetched. Never use it, or any engine, during a game.
 

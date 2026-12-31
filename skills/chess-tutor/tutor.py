@@ -9,6 +9,7 @@
     tutor.py sync                 fetch new games and analyse them with Stockfish
     tutor.py findings             print the measured patterns as JSON
     tutor.py bite [--force] [--no-open]   write today's page and open it
+    tutor.py library              sort and explain every mistake so far, and open the library
     tutor.py daily                sync + bite (what the scheduler runs)
     tutor.py key                  save a Lichess key from standard input, for puzzle advice
 """
@@ -299,6 +300,33 @@ def opening_family(name):
     return match[0] if match else family
 
 
+def engine():
+    if not shutil.which("stockfish"):
+        sys.exit("Stockfish is missing. Install it with: brew install stockfish")
+    return chess.engine.SimpleEngine.popen_uci(shutil.which("stockfish"))
+
+
+def good_moves(engine, board, side):
+    """Every move that keeps the position about as good as the best one, best first."""
+    legal = board.legal_moves.count()
+    for lines, limit in ((8, VERIFY), (legal, chess.engine.Limit(nodes=1_500_000))):
+        found = [(win_percent(i["score"].pov(side)), i["pv"][0].uci()) for i in engine.analyse(board, limit, multipv=min(lines, legal))]
+        good = [move for chance, move in found if chance > found[0][0] - INACCURACY]
+        if len(good) < lines or lines >= legal:
+            break
+    return good
+
+
+def longer(engine, board, line):
+    """Extend a line that the engine cut short, so there is something to play through."""
+    end, moves = board.copy(stack=False), []
+    for san in line:
+        moves.append(end.push_san(san))
+    if len(moves) < 4 and not end.is_game_over():
+        moves += engine.analyse(end, VERIFY).get("pv", [])
+    return sans(board, moves[:6])
+
+
 def analyse_game(path, user):
     pgn = path.read_text()
     game = chess.pgn.read_game(io.StringIO(pgn))
@@ -308,8 +336,8 @@ def analyse_game(path, user):
     base, increment = base_and_increment(game.headers["TimeControl"])
     mid, end = phase_starts(boards)
 
-    with chess.engine.SimpleEngine.popen_uci(shutil.which("stockfish")) as engine:
-        engine.configure({"Threads": 1, "Hash": 64})
+    with engine() as fish:
+        fish.configure({"Threads": 1, "Hash": 64})
         scores, lines = [], []
         for board in boards:
             if board.is_checkmate():
@@ -319,7 +347,7 @@ def analyse_game(path, user):
                 scores.append(chess.engine.PovScore(chess.engine.Cp(0), board.turn))
                 lines.append([])
             else:
-                info = engine.analyse(board, SCAN)
+                info = fish.analyse(board, SCAN)
                 scores.append(info["score"])
                 lines.append(info.get("pv", []))
 
@@ -352,7 +380,7 @@ def analyse_game(path, user):
                 if phase == "endgame":
                     error["endgame"] = endgame_kind(board)
                 if loss >= MISTAKE:
-                    error |= verify(engine, board, move, side)
+                    error |= verify(fish, board, move, side)
                 errors.append(error)
             previous_loss = loss
 
@@ -389,15 +417,16 @@ def verify(engine, board, played, side):
     detail = {
         "best": board.san(best["pv"][0]),
         "best_uci": best["pv"][0].uci(),
-        "best_line": sans(board, best["pv"][:6]),
+        "best_line": longer(engine, board, line_sans(sans(board, best["pv"][:6]))),
         # Only one good move: usable as an exercise.
         "drill": best["pv"][0] != played and (len(values) == 1 or values[0] - values[1] >= MISTAKE),
+        "good": good_moves(engine, board, side),
         "kind": "positional",
     }
     if after.is_game_over():
         return detail
     reply = engine.analyse(after, VERIFY)
-    detail["punished_by"] = sans(after, reply["pv"][:6])
+    detail["punished_by"] = longer(engine, after, line_sans(sans(after, reply["pv"][:6])))
     mate_for, mate_against = best["score"].pov(side).mate(), reply["score"].pov(side).mate()
     if mate_against is not None and mate_against <= 0:
         detail["kind"] = "allowed mate"
@@ -416,8 +445,7 @@ def analyse_new(config):
     todo = [p for p in newest if not (GAMES / f"{p.stem}.json").exists()]
     if not todo:
         return 0
-    if not shutil.which("stockfish"):
-        sys.exit("Stockfish is missing. Install it with: brew install stockfish")
+    engine().quit()  # fail here with a clear message, not inside a worker
     with ProcessPoolExecutor(max(1, os.cpu_count() - 3)) as pool:
         jobs = {pool.submit(analyse_game, p, config[p.stem.split("-")[0]]): p for p in todo}
         for done, job in enumerate(as_completed(jobs), 1):
@@ -871,11 +899,11 @@ COACH_SCHEMA = {
 }
 
 
-def ask_coach(payload):
+def ask_claude(prompt, schema, payload):
     command = [
         "claude", "-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
         "--no-session-persistence", "--output-format", "json",
-        "--json-schema", json.dumps(COACH_SCHEMA), "--system-prompt", (HERE / "coach.md").read_text(),
+        "--json-schema", json.dumps(schema), "--system-prompt", (HERE / prompt).read_text(),
     ]
     run = subprocess.run(command, input=json.dumps(payload), capture_output=True, text=True, timeout=300, cwd=DATA)
     if run.returncode:
@@ -945,7 +973,7 @@ def bite(force=False, show=True, sync_errors=()):
     }
     notes = list(sync_errors)
     try:
-        coach = ask_coach(payload)
+        coach = ask_claude("coach.md", COACH_SCHEMA, payload)
     except (RuntimeError, OSError, KeyError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"coach unavailable: {error}", file=sys.stderr)
         notes.append("Claude could not be reached, so today has exercises and numbers only.")
@@ -966,6 +994,9 @@ def bite(force=False, show=True, sync_errors=()):
     data["moment"] = key and moment(moments[key])
     data["audio"] = record_voice(BITES / "audio" / str(today), voice_script(data))
     page.write_text(as_script("day", data))
+    import library
+
+    library.refresh(library.PER_PAGE)
     publish()
     save(STATE, state)
     print(BITES / "index.html")
@@ -1046,21 +1077,26 @@ def line_sans(line):
     return re.sub(r"\d+\.+", "", line).split()
 
 
+def card(game, error, hint, why):
+    """One playable position for the page."""
+    board = chess.Board(error["fen"])
+    return {
+        "board": board.board_fen(), "white": board.turn, "legal": [m.uci() for m in board.legal_moves],
+        "best": error["best_uci"], "bestSan": error["best"], "bestLine": frames(error["fen"], line_sans(error["best_line"])),
+        "played": error["played"],
+        "playedLine": frames(error["fen"], [error["played"], *line_sans(error.get("punished_by", ""))]),
+        "before": error["before"], "after": error["after"],
+        "url": game["url"] + ("" if game["id"].startswith("chesscom") else f"#{error['ply']}"),
+        "date": game["played"][:10], "opening": game["opening"], "family": game["family"], "phase": error["phase"],
+        "hint": hint, "why": why, "move": error["ply"] // 2 + 1,
+    }
+
+
 def day_data(today, measured, coach, focus, drills, notes):
     cards = []
     for i, d in enumerate(drills):
-        board = chess.Board(d["fen"])
         note = coach["drill_notes"][i] if coach and i < len(coach["drill_notes"]) else {}
-        cards.append({
-            "board": board.board_fen(), "white": board.turn, "legal": [m.uci() for m in board.legal_moves],
-            "best": d["best_uci"], "bestSan": d["best"], "bestLine": frames(d["fen"], line_sans(d["best_line"])),
-            "played": d["played"],
-            "playedLine": frames(d["fen"], [d["played"], *line_sans(d.get("punished_by", ""))]),
-            "before": d["before"], "after": d["after"],
-            "url": d["game"]["url"] + ("" if d["game"]["id"].startswith("chesscom") else f"#{d['ply']}"),
-            "date": d["game"]["played"][:10], "opening": d["game"]["opening"], "family": d["game"]["family"], "phase": d["phase"],
-            "hint": note.get("hint", ""), "why": note.get("why", ""), "move": d["ply"] // 2 + 1,
-        })
+        cards.append(card(d["game"], d, note.get("hint", ""), note.get("why", "")) | {"good": d.get("good", [])})
     return {
         "date": str(today), "coach": coach, "focus": focus, "notes": notes, "drills": cards,
         "stats": {"games": measured["games"], "from": measured["from"], "phases": measured["phases"],
@@ -1128,13 +1164,17 @@ def as_script(function, value):
     return f"{function}({json.dumps(value)})\n"
 
 
+def read_day(path):
+    return json.loads(path.read_text().removeprefix("day(").rstrip().removesuffix(")"))
+
+
 def publish():
     """Refresh index.html and the list of days. Old days get the current design too."""
     import chess.svg
 
     days = []
     for path in sorted(BITES.glob("????-??-??.js"), reverse=True):
-        data = json.loads(path.read_text().removeprefix("day(").rstrip().removesuffix(")"))
+        data = read_day(path)
         days.append({"date": data["date"], "title": data["coach"]["headline"] if data["coach"] else "Exercises",
                      "drills": len(data["drills"])})
     (BITES / "days.js").write_text(as_script("days", days))
@@ -1152,6 +1192,7 @@ def main():
     commands.add_parser("sync")
     commands.add_parser("findings")
     commands.add_parser("key", help="save a Lichess key read from standard input")
+    commands.add_parser("library", help="sort and explain every mistake so far, and open the library")
     commands.add_parser("publish", help="apply a changed page.html to every day")
     for name in ("bite", "daily"):
         command = commands.add_parser(name)
@@ -1169,6 +1210,14 @@ def main():
         print(json.dumps(findings(all_games()), indent=1))
     elif args.command == "key":
         save_key(sys.stdin.read().strip())
+    elif args.command == "library":
+        import library
+
+        library.refresh()
+        publish()
+        if sys.platform == "darwin":
+            # A plain `open` drops the part after #.
+            subprocess.run(["/usr/bin/osascript", "-e", f'open location "{(BITES / "index.html").as_uri()}#library"'])
     elif args.command == "publish":
         publish()
     else:
